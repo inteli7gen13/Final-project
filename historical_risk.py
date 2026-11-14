@@ -1,5 +1,7 @@
 """Estimate one-day historical VaR from the project's saved decimal returns."""
 
+#   คำนวณค่า Historical Value at Risk (VaR) ระยะเวลา 1 วัน
+
 import argparse
 from pathlib import Path
 
@@ -8,7 +10,7 @@ import pandas as pd
 
 from data_loader import PROJECT_DIR, stocks
 
-
+# อ่านCSVของผลตอบแทนรายวัน ตรวจสอบความถูกต้องของวันที่ ตรวจสอบค่าของreturnให้อยู่ในช่วงที่เป็นไปได้
 def load_daily_returns(path: Path) -> pd.DataFrame:
     """Load only *_Return columns, keeping missing observations for reporting."""
     data = pd.read_csv(path)
@@ -41,7 +43,7 @@ def load_daily_returns(path: Path) -> pd.DataFrame:
         returns[stock] = values.to_numpy(dtype=float)
     return returns
 
-
+# คำนวณ VaR แบบย้อนหลัง ใช้linear
 def historical_var(returns: pd.Series, confidence: float) -> tuple[float, float]:
     """Return the lower return quantile and its negative (loss-based VaR).
 
