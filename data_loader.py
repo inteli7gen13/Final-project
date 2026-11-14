@@ -1,5 +1,7 @@
 """Download adjusted stock prices, export daily returns, and plot six stocks."""
 
+# เตรียมข้อมูลราคาหุ้น
+
 from itertools import combinations
 from pathlib import Path
 import argparse
@@ -13,7 +15,7 @@ stocks = ["ASML", "META", "KO", "CVX", "WMB", "KHC"]
 groups = list(combinations(stocks, 4))
 PROJECT_DIR = Path(__file__).resolve().parent
 
-
+# เลือกข้อมูล
 def select_prices(data: pd.DataFrame) -> pd.DataFrame:
     """Accept wide closing prices or yfinance columns, preferring Adj Close.
 
@@ -27,7 +29,7 @@ def select_prices(data: pd.DataFrame) -> pd.DataFrame:
                 return data.xs(field, axis=1, level=level).copy()
     raise ValueError("Price data must contain Adj Close or Close columns.")
 
-
+# จัดการข้อมูล ตรวจสอบ กันซ้ำ
 def validate_prices(data: pd.DataFrame) -> pd.DataFrame:
     """Validate dates and six stocks; preserve missing prices as NaN.
 
@@ -86,7 +88,7 @@ def find_missing_prices(prices: pd.DataFrame) -> pd.DataFrame:
         columns=["Date", "Stock"],
     )
 
-
+# คำนวณและแสดงผล
 def calculate_daily_returns(data: pd.DataFrame) -> pd.DataFrame:
     """Return decimal daily returns with a Date index and six stock columns.
 
@@ -96,7 +98,7 @@ def calculate_daily_returns(data: pd.DataFrame) -> pd.DataFrame:
     prices = validate_prices(data)
     return prices.div(prices.shift(1)).sub(1)
 
-
+# กำหนดช่วงเวลาที่จะดึงข้อมูลมาใช้ ตามปฎิทัน USA
 def select_market_window(prices, calendar, closed_sessions):
     """Keep one calendar year ending on the latest complete closed session.
 
@@ -123,7 +125,7 @@ def select_market_window(prices, calendar, closed_sessions):
     missing = find_missing_prices(prices.loc[prior_date:])
     return selected, missing
 
-
+# ดึงข้อมูลจริงจาก Yahoo Finance
 def download_adjusted_prices():
     """Download Yahoo Finance Adj Close for completed US trading sessions."""
     import exchange_calendars as xcals
@@ -154,7 +156,7 @@ def download_adjusted_prices():
     prices, missing = select_market_window(adjusted, calendar, closed_sessions)
     return prices, missing, latest_closed
 
-
+# คำนวณและแสดงผล
 def build_export_table(daily_returns: pd.DataFrame) -> pd.DataFrame:
     """Interleave decimal returns and numeric percentage-point columns."""
     result = pd.DataFrame(index=daily_returns.index)
@@ -164,7 +166,7 @@ def build_export_table(daily_returns: pd.DataFrame) -> pd.DataFrame:
     result.index.name = "Date"
     return result
 
-
+# คำนวณและแสดงผล
 def save_outputs(daily_returns: pd.DataFrame):
     """Write the numeric CSV and a six-panel percentage chart."""
     os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_DIR / ".cache" / "matplotlib"))
