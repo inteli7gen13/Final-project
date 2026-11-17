@@ -8,9 +8,41 @@ import pandas as pd
 from data_loader import stocks
 from sharpe_search import coarse_grid, fine_grid, hold, scores, select_portfolio, final_test
 from historical_risk import load_daily_returns
+from sharpe_search import lock_portfolios, final_test_many
 
 
 class SharpeSearchTests(unittest.TestCase):
+    def test_lock_top_three_distinct_stock_groups(self):
+        records = []
+        for i, value in enumerate([.1, .4, .3, .2]):
+            records.append({'Group': '+'.join(stocks[:4]), **dict.fromkeys(stocks, 0),
+                stocks[0]: 20+i, stocks[1]: 30-i, stocks[2]: 25, stocks[3]: 25,
+                'Validation_Sharpe': value, 'Passed': True})
+        # The first group has several high-scoring allocations but gets only one slot.
+        for group, value in [(stocks[1:5], .25), (stocks[2:6], .15), (stocks[0:3]+stocks[5:], .05)]:
+            records.append({'Group': '+'.join(group), **dict.fromkeys(stocks, 0),
+                            **dict.fromkeys(group, 25), 'Validation_Sharpe': value, 'Passed': True})
+        frame = pd.DataFrame(records + [records[1], dict(records[0], Passed=False, Validation_Sharpe=9)])
+        locked = lock_portfolios(frame)
+        self.assertEqual([r['Validation_Rank'] for r in locked], [1,2,3])
+        self.assertEqual([r['Validation_Sharpe'] for r in locked], [.4,.25,.15])
+        self.assertEqual(len({r['Group'] for r in locked}), 3)
+        self.assertEqual(locked[0][stocks[0]], 21)
+        self.assertEqual(len(lock_portfolios(frame.iloc[:2])), 1)
+        self.assertEqual(lock_portfolios(frame.iloc[:0]), [])
+        test = pd.DataFrame(np.random.default_rng(55).normal(.001,.01,(8,6)),
+                            columns=stocks, index=pd.bdate_range('2025-01-01',periods=8))
+        before = [dict(r) for r in locked]
+        with patch('sharpe_search.lock_portfolios', side_effect=AssertionError('No reselection')):
+            summary, daily = final_test_many(test, locked, 100)
+        self.assertEqual(locked, before)
+        self.assertEqual(len(summary), 6)
+        self.assertEqual(len(daily), 48)
+        for _, pair in daily.groupby('Validation_Rank'):
+            for _, path in pair.groupby('Portfolio'):
+                self.assertEqual(path.Date.tolist(), test.index.tolist())
+        self.assertEqual(summary.Validation_Rank.tolist(), [1,1,2,2,3,3])
+
     def test_excel_day_month_dates_are_not_swapped(self):
         table = pd.DataFrame({'Date':['10/11/2025','11/11/2025'],
                               **{s+'_Return':[.01,.02] for s in stocks}})
@@ -51,6 +83,32 @@ class SharpeSearchTests(unittest.TestCase):
         _,fine,selected,_ = select_portfolio(frame.iloc[:8],frame.iloc[8:])
         self.assertIsNone(selected)
         self.assertTrue(fine.empty)
+
+    def test_top_five_per_group_and_unique_refinement(self):
+        rng = np.random.default_rng(45)
+        frame = pd.DataFrame(rng.normal(.001, .015, (40, 6)), columns=stocks,
+                             index=pd.bdate_range('2025-01-01', periods=40))
+        train, validation = frame.iloc[:20], frame.iloc[20:28]
+        coarse, fine, _, counts = select_portfolio(train, validation)
+        self.assertEqual(len(coarse), 75)
+        self.assertEqual(counts['validation_candidates'], 75)
+        self.assertEqual(counts['coarse_candidates'], 30600)
+        for group, rows in coarse.groupby('Group', sort=False):
+            self.assertEqual(rows.Train_Rank.tolist(), [1, 2, 3, 4, 5])
+            self.assertTrue(rows.Train_Sharpe.is_monotonic_decreasing)
+            daily, _ = hold(train[group.split('+')], coarse_grid()/100)
+            np.testing.assert_allclose(rows.Train_Sharpe, np.sort(scores(daily))[-5:][::-1])
+        self.assertFalse(fine.duplicated(['Group'] + stocks).any())
+        self.assertEqual(counts['fine_candidates'], len(fine))
+        for _, row in fine.iterrows():
+            centers = coarse[(coarse.Group == row.Group) & coarse.Passed]
+            ranks = [int(rank) for rank in row.Source_Train_Ranks.split(',')]
+            for rank in ranks:
+                center = centers[centers.Train_Rank == rank].iloc[0]
+                self.assertTrue((abs(row[stocks].astype(float)-center[stocks].astype(float)) <= 2).all())
+        changed, _, _, _ = select_portfolio(train, validation * -1)
+        pd.testing.assert_frame_equal(coarse[['Group', 'Train_Rank']+stocks+['Train_Sharpe']],
+                                       changed[['Group', 'Train_Rank']+stocks+['Train_Sharpe']])
 
     def test_selection_uses_validation_and_train_only_and_final_days_match(self):
         rng=np.random.default_rng(45)

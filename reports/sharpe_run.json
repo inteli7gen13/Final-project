@@ -1,9 +1,11 @@
 {
   "coarse_per_group": 2040,
+  "train_top_per_group": 5,
+  "validation_candidates": 75,
   "coarse_candidates": 30600,
-  "coarse_validation_passed": 7,
-  "fine_candidates": 179,
-  "fine_validation_passed": 179,
+  "coarse_validation_passed": 40,
+  "fine_candidates": 605,
+  "fine_validation_passed": 593,
   "input_sha256": "faccf3c4731698895bbbe5cfd5664904ae74605faec99ad75b695759addd68da",
   "input": "C:\\Users\\kjnc2\\Downloads\\data_analysis\\data\\daily_returns.csv",
   "common_days": 252,
@@ -12,19 +14,55 @@
   "sharpe": "daily mean / sample standard deviation; not annualized",
   "holding": "buy and hold; weights drift; restart allocation at each split",
   "final_test_evaluations": 1,
+  "final_portfolios_requested": 3,
+  "final_portfolios_evaluated": 3,
   "initial": 100000,
   "status": "completed",
-  "locked": {
-    "Group": "ASML+META+CVX+KHC",
-    "ASML": 33.0,
-    "META": 5,
-    "KO": 0.0,
-    "CVX": 35.0,
-    "WMB": 0.0,
-    "KHC": 27.0,
-    "Train_Sharpe": 0.16239801612978214,
-    "Validation_Sharpe": 0.17295533729792353,
-    "Benchmark_Validation_Sharpe": 0.14134713654652664,
-    "Passed": true
-  }
+  "locked": [
+    {
+      "Validation_Rank": 1,
+      "Group": "ASML+META+CVX+KHC",
+      "Source_Train_Ranks": "4",
+      "ASML": 29.0,
+      "META": 5,
+      "KO": 0.0,
+      "CVX": 35.0,
+      "WMB": 0.0,
+      "KHC": 31.0,
+      "Train_Sharpe": 0.16076891335861254,
+      "Validation_Sharpe": 0.18744403929132042,
+      "Benchmark_Validation_Sharpe": 0.14134713654652664,
+      "Passed": true
+    },
+    {
+      "Validation_Rank": 2,
+      "Group": "ASML+META+KO+KHC",
+      "Source_Train_Ranks": "5",
+      "ASML": 30.0,
+      "META": 5,
+      "KO": 35.0,
+      "CVX": 0.0,
+      "WMB": 0.0,
+      "KHC": 30.0,
+      "Train_Sharpe": 0.13366825232589621,
+      "Validation_Sharpe": 0.16022097138625685,
+      "Benchmark_Validation_Sharpe": 0.1257278570670055,
+      "Passed": true
+    },
+    {
+      "Validation_Rank": 3,
+      "Group": "ASML+META+KO+CVX",
+      "Source_Train_Ranks": "2,3",
+      "ASML": 22.0,
+      "META": 8,
+      "KO": 35.0,
+      "CVX": 35.0,
+      "WMB": 0.0,
+      "KHC": 0.0,
+      "Train_Sharpe": 0.20196181044994627,
+      "Validation_Sharpe": 0.15707716504728395,
+      "Benchmark_Validation_Sharpe": 0.11570937053706022,
+      "Passed": true
+    }
+  ]
 }
