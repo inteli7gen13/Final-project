@@ -2,7 +2,7 @@
 
 # คำนวณค่า Parametric VaR ระยะเวลา 1 วัน
 # สมมติว่า return รายวันกระจายตัวแบบปกติ: VaR = -(ค่าเฉลี่ย - z x ส่วนเบี่ยงเบนมาตรฐาน)
-# ใช้อินพุตและรูปแบบผลลัพธ์เดียวกับ historical_var.py เพื่อนำไปเทียบ/รวมกันได้
+# ใช้อินพุตและรูปแบบผลลัพธ์เดียวกับ historical_risk.py เพื่อนำไปเทียบ/รวมกันได้
 
 import argparse
 from pathlib import Path
@@ -11,8 +11,8 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from data_loader import PROJECT_DIR, stocks
-from historical_var import load_daily_returns  # ใช้ตัวอ่านไฟล์เดียวกับ Historical VaR
+from data_loader import DATA_DIR, stocks
+from historical_risk import load_daily_returns  # ใช้ตัวอ่านไฟล์เดียวกับ Historical VaR
 
 
 def parametric_var(returns: pd.Series, confidence: float) -> tuple[float, float]:
@@ -74,7 +74,7 @@ def build_readable_summary(summary: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--returns", type=Path, default=PROJECT_DIR / "daily_returns.csv")
+    parser.add_argument("--returns", type=Path, default=DATA_DIR / "daily_returns.csv")
     parser.add_argument("--confidence", nargs="+", type=float, default=[0.95, 0.99])
     args = parser.parse_args()
     try:
@@ -84,7 +84,8 @@ def main() -> None:
     except (ValueError, OSError) as error:
         parser.exit(1, f"Parametric VaR failed: {error}\n")
 
-    output_path = PROJECT_DIR / "parametric_var.csv"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    output_path = DATA_DIR / "parametric_var.csv"
     readable.to_csv(output_path, index=False, encoding="utf-8-sig", float_format="%.6f")
     print("Input:", args.returns.resolve())
     print(f"Sample: {returns.index[0]:%Y-%m-%d} to {returns.index[-1]:%Y-%m-%d} | rows: {len(returns)}")

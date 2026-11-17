@@ -14,11 +14,11 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from data_loader import PROJECT_DIR, stocks, groups
-from historical_var import load_daily_returns, historical_var
+from data_loader import DATA_DIR, REPORT_DIR, stocks, groups
+from historical_risk import load_daily_returns, historical_var
 from parametric_var import parametric_var
 from var_methods import METHODS, var_by_method
-from grid_search import weight_grid
+from grid_search import remainder_weight_grid
 
 GOALS = {  # id: (คอลัมน์ที่ใช้จัดอันดับ, เรียงน้อยไปมาก?, ป้ายภาษาไทย)
     "sharpe": ("Sharpe", False, "Sharpe สูงสุด"),
@@ -198,8 +198,8 @@ def build_scenario(top: pd.DataFrame, ctx: dict, conf: float):
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--returns", type=Path, default=PROJECT_DIR / "daily_returns.csv")
-    p.add_argument("--out", type=Path, default=PROJECT_DIR / "dashboard_data.json")
+    p.add_argument("--returns", type=Path, default=DATA_DIR / "daily_returns.csv")
+    p.add_argument("--out", type=Path, default=REPORT_DIR / "dashboard_data.json")
     p.add_argument("--amount", type=float, default=1_000_000, help="default investment amount shown")
     p.add_argument("--confidences", nargs="+", type=float, default=[0.95, 0.99])
     p.add_argument("--goals", nargs="+", choices=list(GOALS), default=list(GOALS))
@@ -229,10 +229,12 @@ def main() -> None:
     ctx = {"train": train, "test": test, "returns": returns, "rf": a.rf, "equal_w": equal_w,
            "min_sharpe": a.min_sharpe, "max_dd": a.max_dd, "method": a.var_method}
 
-    units = round(1 / a.step)
     scenarios, backtest_dates = {}, None
     for max_w in a.max_weights:
-        W = weight_grid(len(groups[0]), units, round(a.min_weight / a.step), round(max_w / a.step))
+        try:
+            W = remainder_weight_grid(len(groups[0]), a.step, a.min_weight, max_w)
+        except ValueError as error:
+            p.error(str(error))
         if len(W) == 0:
             print(f"Skip max weight {max_w:.0%}: no weight set fits the limits")
             continue
@@ -280,6 +282,7 @@ def main() -> None:
         "stock_var": stock_var,
         "scenarios": scenarios,
     }
+    a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(clean(data), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     size_kb = a.out.stat().st_size / 1024

@@ -1,0 +1,55 @@
+{
+  "source": "Saved decimal daily returns; no download performed by backtest.py",
+  "data_start": "2025-11-10",
+  "data_end": "2026-11-10",
+  "train_start": "2025-11-10",
+  "train_end": "2026-07-24",
+  "test_start": "2026-07-27",
+  "test_end": "2026-11-10",
+  "train_rows": 176,
+  "test_rows": 76,
+  "grid_complete_train_rows": 176,
+  "missing_returns": 0,
+  "train_ratio": 0.7,
+  "stock_lookback_rows": 126,
+  "stock_var_methods": [
+    "historical",
+    "parametric"
+  ],
+  "confidence_levels": [
+    0.95,
+    0.99
+  ],
+  "selection_goal": "sharpe",
+  "selection_var_level": 0.95,
+  "portfolio_var_method": "historical",
+  "portfolio_var_forecast": "fixed from train",
+  "annual_risk_free_rate": 0.02,
+  "annualization_days": 252,
+  "weight_step": 0.1,
+  "min_weight": 0.1,
+  "max_weight": 0.4,
+  "groups": 15,
+  "candidates": 660,
+  "selected_group": "ASML+KO+CVX+WMB",
+  "selected_train_score": 3.273997982670373,
+  "selected_weights": {
+    "ASML": 0.2,
+    "META": 0.0,
+    "KO": 0.4,
+    "CVX": 0.3,
+    "WMB": 0.1,
+    "KHC": 0.0
+  },
+  "rebalancing": "daily to fixed target weights",
+  "costs_and_slippage": "excluded",
+  "notes": [
+    "Train/test split is on original dates; portfolio selection uses train only.",
+    "Stock VaR uses previous rows t-lookback through t-1; full lookback required.",
+    "Missing realized returns are not scored; missing forecasts remain blank.",
+    "No statistical pass/fail test; short test periods have few expected 99% exceptions.",
+    "CSV rows define sessions; entirely absent sessions cannot be inferred by this script."
+  ],
+  "input_path": "C:\\Users\\kjnc2\\Downloads\\data_analysis\\data\\daily_returns.csv",
+  "input_sha256": "0831c54d4ac4786891b3ba19c2d737cbb0e6304eeece417e8f9c6ea6fe1a3423"
+}

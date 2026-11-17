@@ -1,7 +1,8 @@
 """Unit tests for parametric_var.py and var_methods.py (standard library unittest)."""
 
 # ชุดทดสอบ Parametric VaR และตัวรวมวิธี VaR (var_methods.py)
-# รัน:  py test_parametric_var.py        (หรือ  py -m unittest -v test_parametric_var)
+# รันจากโฟลเดอร์โปรเจกต์: py src/test_parametric_var.py
+# หรือ py -m unittest discover -s src -v
 # ใช้เฉพาะ unittest ของ Python ไม่ต้องติดตั้งอะไรเพิ่ม
 
 import math
@@ -12,10 +13,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from data_loader import PROJECT_DIR, groups, stocks
+from data_loader import DATA_DIR, groups, stocks
 from export_dashboard_data import search
 from grid_search import portfolio_metrics, weight_grid
-from historical_var import historical_var, load_daily_returns
+from historical_risk import historical_var, load_daily_returns
 from parametric_var import build_readable_summary, parametric_var, summarize_parametric_var
 from var_methods import METHODS, compare_var, var_by_method
 
@@ -307,7 +308,7 @@ class RealDataRegression(unittest.TestCase):
     }
 
     def test_matches_recorded_results(self):
-        path = PROJECT_DIR / "daily_returns.csv"
+        path = DATA_DIR / "daily_returns.csv"
         if not path.exists():
             self.skipTest("daily_returns.csv not found")
         returns = load_daily_returns(path)

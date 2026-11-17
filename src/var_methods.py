@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from data_loader import PROJECT_DIR, stocks
-from historical_var import load_daily_returns, historical_var  # ปรับชื่อไฟล์ให้ตรงของคุณถ้าต่างกัน
+from data_loader import DATA_DIR, stocks
+from historical_risk import load_daily_returns, historical_var
 from parametric_var import parametric_var
 
 METHODS = ("historical", "parametric", "average", "max")
@@ -53,7 +53,7 @@ def compare_var(returns: pd.DataFrame, method: str, confidence_levels=(0.95, 0.9
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--returns", type=Path, default=PROJECT_DIR / "daily_returns.csv")
+    parser.add_argument("--returns", type=Path, default=DATA_DIR / "daily_returns.csv")
     parser.add_argument("--method", choices=METHODS, default="average", help="combined VaR method")
     parser.add_argument("--confidence", nargs="+", type=float, default=[0.95, 0.99])
     args = parser.parse_args()
@@ -63,7 +63,8 @@ def main() -> None:
     except (ValueError, OSError) as error:
         parser.exit(1, f"VaR comparison failed: {error}\n")
 
-    output_path = PROJECT_DIR / "var_comparison.csv"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    output_path = DATA_DIR / "var_comparison.csv"
     table.to_csv(output_path, index=False, encoding="utf-8-sig", float_format="%.4f")
     print(f"Sample: {returns.index[0]:%Y-%m-%d} to {returns.index[-1]:%Y-%m-%d} | combined method: {args.method}")
     print("ค่าเป็น % ต่อวัน | Diff = Historical - Parametric (บวก = วันร่วงจริงแรงกว่าที่ bell curve คาด)")

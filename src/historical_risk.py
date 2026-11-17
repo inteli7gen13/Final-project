@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from data_loader import PROJECT_DIR, stocks
+from data_loader import DATA_DIR, stocks
 
 # อ่านCSVของผลตอบแทนรายวัน ตรวจสอบความถูกต้องของวันที่ ตรวจสอบค่าของreturnให้อยู่ในช่วงที่เป็นไปได้
 def load_daily_returns(path: Path) -> pd.DataFrame:
@@ -21,7 +21,13 @@ def load_daily_returns(path: Path) -> pd.DataFrame:
     if data.empty:
         raise ValueError("The daily returns file is empty.")
 
-    dates = pd.DatetimeIndex(pd.to_datetime(data["Date"], format="%Y-%m-%d", errors="coerce"))
+    # Accept ISO dates and Excel-exported day/month/year, never infer month/day.
+    date_text = data["Date"].astype("string")
+    iso = pd.to_datetime(date_text.where(date_text.str.fullmatch(r"\d{4}-\d{2}-\d{2}")),
+                         format="%Y-%m-%d", errors="coerce")
+    european = pd.to_datetime(date_text.where(date_text.str.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}")),
+                              format="%d/%m/%Y", errors="coerce")
+    dates = pd.DatetimeIndex(iso.fillna(european))
     if dates.isna().any():
         raise ValueError("Invalid or missing dates in the daily returns file.")
     if dates.has_duplicates:
@@ -103,7 +109,7 @@ def build_readable_summary(summary: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--returns", type=Path, default=PROJECT_DIR / "daily_returns.csv")
+    parser.add_argument("--returns", type=Path, default=DATA_DIR / "daily_returns.csv")
     parser.add_argument("--confidence", nargs="+", type=float, default=[0.95, 0.99])
     args = parser.parse_args()
     try:
@@ -118,7 +124,8 @@ def main() -> None:
         {"Date": date.strftime("%Y-%m-%d"), "Stock": stock}
         for date, row in missing.iterrows() for stock in stocks if row[stock]
     ]
-    output_path = PROJECT_DIR / "historical_var.csv"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    output_path = DATA_DIR / "historical_var.csv"
     readable_summary.to_csv(output_path, index=False, encoding="utf-8-sig", float_format="%.4f")
     print("Input:", args.returns.resolve())
     print(f"Historical sample: {returns.index[0]:%Y-%m-%d} to {returns.index[-1]:%Y-%m-%d}")

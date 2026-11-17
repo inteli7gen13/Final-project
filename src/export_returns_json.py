@@ -10,13 +10,13 @@ from pathlib import Path
 
 import numpy as np
 
-from data_loader import PROJECT_DIR, stocks
-from historical_var import load_daily_returns  # ถ้าไฟล์ VaR ชื่ออื่น ให้แก้ตรงนี้
+from data_loader import CODE_DIR, DATA_DIR, REPORT_DIR, stocks
+from historical_risk import load_daily_returns
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--returns", type=Path, default=PROJECT_DIR / "daily_returns.csv")
+    parser.add_argument("--returns", type=Path, default=DATA_DIR / "daily_returns.csv")
     args = parser.parse_args()
 
     try:
@@ -33,8 +33,9 @@ def main() -> None:
     }
     text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
-    json_path = PROJECT_DIR / "returns_data.json"
-    ts_path = PROJECT_DIR / "returnsData.ts"
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    json_path = REPORT_DIR / "returns_data.json"
+    ts_path = CODE_DIR / "returnsData.ts"
     json_path.write_text(text, encoding="utf-8")
     ts_path.write_text(
         'import type { ReturnsData } from "./portfolioEngine";\n\n'
@@ -47,7 +48,5 @@ def main() -> None:
     print(f"Period: {payload['dates'][0]} to {payload['dates'][-1]} | missing values: {missing}")
     print("Saved:", json_path)
     print("Saved:", ts_path)
-
-
 if __name__ == "__main__":
     main()

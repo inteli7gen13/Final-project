@@ -13,7 +13,10 @@ import pandas as pd
 
 stocks = ["ASML", "META", "KO", "CVX", "WMB", "KHC"]
 groups = list(combinations(stocks, 4))
-PROJECT_DIR = Path(__file__).resolve().parent
+CODE_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = CODE_DIR.parent
+DATA_DIR = PROJECT_DIR / "data"
+REPORT_DIR = PROJECT_DIR / "reports"
 
 # เลือกข้อมูล
 def select_prices(data: pd.DataFrame) -> pd.DataFrame:
@@ -177,8 +180,10 @@ def save_outputs(daily_returns: pd.DataFrame):
     from matplotlib.ticker import PercentFormatter
 
     table = build_export_table(daily_returns)
-    csv_path = PROJECT_DIR / "daily_returns.csv"
-    png_path = PROJECT_DIR / "daily_returns.png"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    csv_path = DATA_DIR / "daily_returns.csv"
+    png_path = REPORT_DIR / "daily_returns.png"
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10})
     fig, axes = plt.subplots(3, 2, figsize=(15, 10), sharex=True, layout="constrained")

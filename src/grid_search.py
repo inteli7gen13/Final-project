@@ -5,13 +5,16 @@
 # เลือกเป้าหมายได้: sharpe / min_var / min_vol / max_return
 
 import argparse
+from fractions import Fraction
+from itertools import product
+from math import lcm
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from data_loader import PROJECT_DIR, stocks, groups
-from historical_var import load_daily_returns  # ถ้าไฟล์ VaR ชื่ออื่น ให้แก้ตรงนี้
+from data_loader import DATA_DIR, stocks, groups
+from historical_risk import load_daily_returns
 from var_methods import METHODS, var_by_method
 
 GOALS = {  # เป้าหมาย: (คอลัมน์ที่ใช้จัดอันดับ, เรียงน้อยไปมาก?)
@@ -33,6 +36,35 @@ def weight_grid(n: int, units: int, min_u: int, max_u: int) -> np.ndarray:
             for rest in rec(left - u, k - 1):
                 yield (u,) + rest
     return np.array(list(rec(units, n)), dtype=float) / units
+
+
+def remainder_weight_grid(n: int, step: float, min_weight: float, max_weight: float) -> np.ndarray:
+    """Grid n-1 weights from the minimum; rotate the remainder, then deduplicate.
+
+    Integer arithmetic preserves the requested step and bounds even when the
+    step does not divide 100%, e.g. 5, 8, ..., 35% with a 3 percentage-point step.
+    """
+    if not isinstance(n, int) or n < 1:
+        raise ValueError("Number of stocks must be a positive integer.")
+    if not np.isfinite([step, min_weight, max_weight]).all():
+        raise ValueError("Weight settings must be finite.")
+    if not 0 < step <= 1 or not 0 <= min_weight <= max_weight <= 1:
+        raise ValueError("Require 0 < step <= 1 and 0 <= min_weight <= max_weight <= 1.")
+    fractions = [Fraction(str(x)) for x in (step, min_weight, max_weight)]
+    units = lcm(*(x.denominator for x in fractions))
+    increment, low, high = [int(x * units) for x in fractions]
+    candidates = set()
+    for remainder in range(n):
+        other = [i for i in range(n) if i != remainder]
+        for fixed in product(range(low, high + 1, increment), repeat=n - 1):
+            rest = units - sum(fixed)
+            if low <= rest <= high:
+                row = [0] * n
+                for i, value in zip(other, fixed):
+                    row[i] = value
+                row[remainder] = rest
+                candidates.add(tuple(row))
+    return np.array(sorted(candidates), dtype=float).reshape(-1, n) / units
 
 
 def portfolio_metrics(port: pd.Series, rf: float, method: str = "historical", level: float = 0.95) -> dict:
@@ -77,7 +109,7 @@ def show(table: pd.DataFrame) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--returns", type=Path, default=PROJECT_DIR / "daily_returns.csv")
+    parser.add_argument("--returns", type=Path, default=DATA_DIR / "daily_returns.csv")
     parser.add_argument("--var-method", choices=METHODS, default="historical",
                         help="historical / parametric / average / max")
     parser.add_argument("--var-level", type=float, default=0.95, help="VaR confidence for cap and min_var goal")
@@ -107,11 +139,11 @@ def main() -> None:
     print(f"Test : {test.index[0]:%Y-%m-%d} to {test.index[-1]:%Y-%m-%d} ({len(test)} days)")
     print(f"VaR method: {args.var_method} | VaR level: {args.var_level:.0%} | goal: {args.goal}")
 
-    units = round(1 / args.step)
-    min_u = round(args.min_weight / args.step)
-    max_u = round(args.max_weight / args.step)
     k = len(groups[0])
-    W = weight_grid(k, units, min_u, max_u)
+    try:
+        W = remainder_weight_grid(k, args.step, args.min_weight, args.max_weight)
+    except ValueError as error:
+        parser.error(str(error))
     if len(W) == 0:
         parser.exit(1, "No weight combination satisfies the min/max weight limits.\n")
     print(f"Groups: {len(groups)} | weight sets per group: {len(W)} | total: {len(groups) * len(W)}")
@@ -128,7 +160,8 @@ def main() -> None:
             row.update(portfolio_metrics(port, args.rf, args.var_method, args.var_level))
             records.append(row)
     results = pd.DataFrame(records)
-    results.to_csv(PROJECT_DIR / "grid_search_results.csv", index=False,
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    results.to_csv(DATA_DIR / "grid_search_results.csv", index=False,
                    encoding="utf-8-sig", float_format="%.6f")
 
     candidates = results
@@ -150,7 +183,7 @@ def main() -> None:
     for name in ("Sharpe", "VaR", "CVaR"):
         summary[f"Train_{name}"] = top[name]
         summary[f"Test_{name}"] = test_df[name]
-    summary.to_csv(PROJECT_DIR / "grid_search_top.csv", index=False,
+    summary.to_csv(DATA_DIR / "grid_search_top.csv", index=False,
                    encoding="utf-8-sig", float_format="%.6f")
 
     best = top.iloc[0]
@@ -177,8 +210,8 @@ def main() -> None:
     for name in ("Train_Sharpe", "Test_Sharpe"):
         shown[name] = shown[name].map("{:.2f}".format)
     print(shown.to_string(index=False))
-    print("\nSaved:", PROJECT_DIR / "grid_search_results.csv")
-    print("Saved:", PROJECT_DIR / "grid_search_top.csv")
+    print("\nSaved:", DATA_DIR / "grid_search_results.csv")
+    print("Saved:", DATA_DIR / "grid_search_top.csv")
 
 
 if __name__ == "__main__":
