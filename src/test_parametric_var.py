@@ -73,7 +73,7 @@ class ParametricVarFormula(unittest.TestCase):
         self.assertAlmostEqual(NormalDist().inv_cdf(0.99), 2.3263, places=4)
 
     def test_var_99_not_less_than_var_95(self):
-        values = pd.Series(make_returns()["ASML"])
+        values = pd.Series(make_returns()["JNJ"])
         self.assertGreaterEqual(parametric_var(values, 0.99)[1], parametric_var(values, 0.95)[1])
 
     def test_higher_confidence_gives_higher_var_for_many_levels(self):
@@ -178,7 +178,7 @@ class ParametricSummary(unittest.TestCase):
     def test_missing_values_excluded_per_stock(self):
         counts = self.summary.drop_duplicates("Stock").set_index("Stock")["Observations"]
         self.assertEqual(counts["KHC"], len(self.returns) - 3)
-        self.assertEqual(counts["ASML"], len(self.returns))
+        self.assertEqual(counts["JNJ"], len(self.returns))
 
     def test_mean_and_std_match_numpy(self):
         row = self.summary[(self.summary["Stock"] == "KO") & (self.summary["Confidence"] == 0.95)].iloc[0]
@@ -208,7 +208,7 @@ class VarMethods(unittest.TestCase):
     """var_by_method: historical / parametric / average / max"""
 
     def setUp(self):
-        self.values = make_returns()["META"]
+        self.values = make_returns()["DUK"]
 
     def test_historical_matches_historical_var(self):
         self.assertEqual(var_by_method(self.values, 0.95, "historical"), historical_var(self.values, 0.95))
@@ -303,12 +303,11 @@ class GridSearchConsistency(unittest.TestCase):
 class RealDataRegression(unittest.TestCase):
     """เทียบกับผลจริงที่รันบนข้อมูลของโปรเจกต์ (ข้ามอัตโนมัติถ้าข้อมูลเป็นคนละชุด)"""
 
-    # ผลของ parametric_var.py บน daily_returns.csv (log return) ช่วง 2025-11-10 ถึง 2026-11-10 (252 แถว)
-    # ค่าเดิมแบบ simple return: ASML (4.8309, 6.9176), META (4.2581, 6.0420), KO (1.8091, 2.6180),
-    # CVX (2.3966, 3.4518), WMB (2.6583, 3.7908), KHC (2.8608, 4.0630)
+    # ผลของ parametric_var.py บน daily_returns.csv (log return, Yahoo Adj Close)
+    # ช่วง 2021-12-07 ถึง 2026-12-07 (1255 แถว, 5 ปี)
     EXPECTED = {
-        "ASML": (4.8766, 6.9628), "META": (4.2703, 6.0453), "KO": (1.8075, 2.6129),
-        "CVX": (2.4109, 3.4669), "WMB": (2.6794, 3.8149), "KHC": (2.8733, 4.0744),
+        "JNJ": (1.8314, 2.6111), "DUK": (1.8307, 2.6043), "KO": (1.6827, 2.4032),
+        "WM": (1.9606, 2.7888), "WMT": (2.2823, 3.2629), "KHC": (2.4764, 3.5013),
     }
 
     def test_matches_recorded_results(self):
@@ -316,8 +315,8 @@ class RealDataRegression(unittest.TestCase):
         if not path.exists():
             self.skipTest("daily_returns.csv not found")
         returns = load_daily_returns(path)
-        if not (len(returns) == 252 and returns.index[0] == pd.Timestamp("2025-11-10")
-                and returns.index[-1] == pd.Timestamp("2026-11-10")):
+        if not (len(returns) == 1255 and returns.index[0] == pd.Timestamp("2021-12-07")
+                and returns.index[-1] == pd.Timestamp("2026-12-07")):
             self.skipTest("daily_returns.csv is a different sample than the recorded run")
         for stock, (var95, var99) in self.EXPECTED.items():
             observed = returns[stock].dropna()

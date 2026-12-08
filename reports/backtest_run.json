@@ -1,15 +1,14 @@
 {
   "source": "Saved decimal daily log returns; no download performed by backtest.py",
   "return_type": "log return ln(P_t / P_t-1); VaR and breaches in log units",
-  "data_start": "2025-11-10",
-  "data_end": "2026-11-10",
-  "train_start": "2025-11-10",
-  "train_end": "2026-07-24",
-  "test_start": "2026-07-27",
-  "test_end": "2026-11-10",
-  "train_rows": 176,
-  "test_rows": 76,
-  "grid_complete_train_rows": 176,
+  "data_start": "2021-12-07",
+  "data_end": "2026-12-07",
+  "train_start": "2021-12-07",
+  "train_end": "2025-06-06",
+  "test_start": "2025-06-09",
+  "test_end": "2026-12-07",
+  "train_rows": 878,
+  "test_rows": 377,
   "missing_returns": 0,
   "train_ratio": 0.7,
   "stock_lookback_rows": 126,
@@ -21,31 +20,74 @@
     0.95,
     0.99
   ],
-  "selection_goal": "sharpe",
-  "selection_var_level": 0.95,
+  "selection": "locked before Final Test by sharpe_search.py; not re-selected",
   "portfolio_var_method": "historical",
-  "portfolio_var_forecast": "fixed from train",
+  "portfolio_var_forecast": "fixed from train returns at the starting weights",
   "annual_risk_free_rate": 0.02,
   "annualization_days": 252,
-  "weight_step": 0.1,
-  "min_weight": 0.1,
-  "max_weight": 0.4,
-  "groups": 15,
-  "candidates": 660,
-  "selected_group": "ASML+KO+CVX+WMB",
-  "selected_train_score": 3.210865178668606,
-  "selected_weights": {
-    "ASML": 0.2,
-    "META": 0.0,
-    "KO": 0.4,
-    "CVX": 0.3,
-    "WMB": 0.1,
-    "KHC": 0.0
+  "weights": {
+    "Sharpe_Rank1": {
+      "JNJ": 0.05,
+      "DUK": 0.28,
+      "KO": 0.32,
+      "WM": 0.0,
+      "WMT": 0.35,
+      "KHC": 0.0
+    },
+    "Equal_4_Rank1": {
+      "JNJ": 0.25,
+      "DUK": 0.25,
+      "KO": 0.25,
+      "WM": 0.0,
+      "WMT": 0.25,
+      "KHC": 0.0
+    },
+    "Sharpe_Rank2": {
+      "JNJ": 0.0,
+      "DUK": 0.07,
+      "KO": 0.31,
+      "WM": 0.27,
+      "WMT": 0.35,
+      "KHC": 0.0
+    },
+    "Equal_4_Rank2": {
+      "JNJ": 0.0,
+      "DUK": 0.25,
+      "KO": 0.25,
+      "WM": 0.25,
+      "WMT": 0.25,
+      "KHC": 0.0
+    },
+    "Sharpe_Rank3": {
+      "JNJ": 0.07,
+      "DUK": 0.26,
+      "KO": 0.0,
+      "WM": 0.32,
+      "WMT": 0.35,
+      "KHC": 0.0
+    },
+    "Equal_4_Rank3": {
+      "JNJ": 0.25,
+      "DUK": 0.25,
+      "KO": 0.0,
+      "WM": 0.25,
+      "WMT": 0.25,
+      "KHC": 0.0
+    },
+    "Equal_6": {
+      "JNJ": 0.16666666666666666,
+      "DUK": 0.16666666666666666,
+      "KO": 0.16666666666666666,
+      "WM": 0.16666666666666666,
+      "WMT": 0.16666666666666666,
+      "KHC": 0.16666666666666666
+    }
   },
-  "rebalancing": "daily to fixed target weights",
+  "holding": "buy_and_hold",
+  "rebalancing": "none: buy and hold from the first test day, weights drift",
   "costs_and_slippage": "excluded",
   "notes": [
-    "Train/test split is on original dates; portfolio selection uses train only.",
+    "Train/test split is on original dates; portfolio weights use no test data.",
     "Stock VaR uses previous rows t-lookback through t-1; full lookback required.",
     "Missing realized returns are not scored; missing forecasts remain blank.",
     "No statistical pass/fail test; short test periods have few expected 99% exceptions.",
@@ -53,6 +95,9 @@
     "Money lost at VaR = 1 - exp(-VaR) of the position.",
     "CSV rows define sessions; entirely absent sessions cannot be inferred by this script."
   ],
-  "input_path": "C:\\Users\\USER\\Downloads\\data_analysis(2)\\data_analysis\\data\\daily_returns.csv",
-  "input_sha256": "90f887fee939a93241b8476f73c6a052a964c5552b3229fcdf81f609ed600c26"
+  "input_path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\daily_returns.csv",
+  "input_sha256": "ecbb0bb551f47b007e99f1a6bf457e8097351f62a16d0057bebc8bf3824947a9",
+  "portfolio_file": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\sharpe_locked_portfolio.csv",
+  "portfolio_file_sha256": "4b0cc3674ce5d1fc264842990abd516c221e24af7d68c2a3c44a60551a72df0e",
+  "final_test_start_checked": true
 }

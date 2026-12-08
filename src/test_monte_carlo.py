@@ -47,7 +47,7 @@ class Reproducibility(unittest.TestCase):
                                                 simulate(self.returns, 200, 3, 2)))
 
     def test_var_by_method_monte_carlo_repeatable(self):
-        series = self.returns["META"]
+        series = self.returns["DUK"]
         self.assertEqual(var_by_method(series, 0.95, "monte_carlo"), var_by_method(series, 0.95, "monte_carlo"))
 
     def test_shape(self):
@@ -159,7 +159,7 @@ class PortfolioPaths(unittest.TestCase):
 class VarAndCvar(unittest.TestCase):
 
     def test_var_matches_historical_var_on_same_values(self):
-        values = make_returns()["ASML"]
+        values = make_returns()["JNJ"]
         for c in (0.95, 0.99):
             self.assertEqual(monte_carlo_var(values.to_numpy(), c), historical_var(values, c))
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T01:40:16+07:00",
+  "generated_at": "2026-12-08T17:57:07+07:00",
   "methods": [
     "normal",
     "bootstrap"
@@ -18,9 +18,9 @@
   "amount": 100000,
   "plot_horizon": 21,
   "estimation_window": {
-    "start": "2025-11-10",
-    "end": "2026-11-10",
-    "days": 252,
+    "start": "2021-12-07",
+    "end": "2026-12-07",
+    "days": 1255,
     "in_sample": true
   },
   "assumptions": [
@@ -35,87 +35,87 @@
   "portfolios": [
     {
       "name": "GridSearch_Top1",
-      "group": "ASML+KO+CVX+WMB",
+      "group": "DUK+KO+WM+WMT",
       "source": "grid_search_top.csv",
       "rebalance": "daily",
       "weights_pct": {
-        "ASML": 20.0,
-        "META": 0.0,
-        "KO": 40.0,
-        "CVX": 30.0,
-        "WMB": 10.0,
+        "JNJ": 0.0,
+        "DUK": 10.0,
+        "KO": 20.0,
+        "WM": 30.0,
+        "WMT": 40.0,
         "KHC": 0.0
       }
     },
     {
       "name": "Sharpe_Rank1",
-      "group": "ASML+META+CVX+KHC",
+      "group": "JNJ+DUK+KO+WMT",
       "source": "sharpe_locked_portfolio.csv",
       "rebalance": "buy_and_hold",
       "weights_pct": {
-        "ASML": 29.0,
-        "META": 5.0,
-        "KO": 0.0,
-        "CVX": 35.0,
-        "WMB": 0.0,
-        "KHC": 31.0
+        "JNJ": 5.0,
+        "DUK": 28.0,
+        "KO": 32.0,
+        "WM": 0.0,
+        "WMT": 35.0,
+        "KHC": 0.0
       }
     },
     {
       "name": "Sharpe_Rank2",
-      "group": "ASML+META+KO+KHC",
+      "group": "DUK+KO+WM+WMT",
       "source": "sharpe_locked_portfolio.csv",
       "rebalance": "buy_and_hold",
       "weights_pct": {
-        "ASML": 30.0,
-        "META": 5.0,
-        "KO": 35.0,
-        "CVX": 0.0,
-        "WMB": 0.0,
-        "KHC": 30.0
+        "JNJ": 0.0,
+        "DUK": 7.0,
+        "KO": 31.0,
+        "WM": 27.0,
+        "WMT": 35.0,
+        "KHC": 0.0
       }
     },
     {
       "name": "Sharpe_Rank3",
-      "group": "ASML+META+KO+CVX",
+      "group": "JNJ+DUK+WM+WMT",
       "source": "sharpe_locked_portfolio.csv",
       "rebalance": "buy_and_hold",
       "weights_pct": {
-        "ASML": 21.0,
-        "META": 9.0,
-        "KO": 35.0,
-        "CVX": 35.0,
-        "WMB": 0.0,
+        "JNJ": 7.0,
+        "DUK": 26.0,
+        "KO": 0.0,
+        "WM": 32.0,
+        "WMT": 35.0,
         "KHC": 0.0
       }
     },
     {
       "name": "Equal_6",
-      "group": "ASML+META+KO+CVX+WMB+KHC",
+      "group": "JNJ+DUK+KO+WM+WMT+KHC",
       "source": "benchmark",
       "rebalance": "daily",
       "weights_pct": {
-        "ASML": 16.666667,
-        "META": 16.666667,
+        "JNJ": 16.666667,
+        "DUK": 16.666667,
         "KO": 16.666667,
-        "CVX": 16.666667,
-        "WMB": 16.666667,
+        "WM": 16.666667,
+        "WMT": 16.666667,
         "KHC": 16.666667
       }
     }
   ],
   "inputs": {
     "daily_returns.csv": {
-      "path": "C:\\Users\\USER\\Downloads\\data_analysis(2)\\data_analysis\\data\\daily_returns.csv",
-      "sha256": "90f887fee939a93241b8476f73c6a052a964c5552b3229fcdf81f609ed600c26"
+      "path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\daily_returns.csv",
+      "sha256": "ecbb0bb551f47b007e99f1a6bf457e8097351f62a16d0057bebc8bf3824947a9"
     },
     "grid_search_top.csv": {
-      "path": "C:\\Users\\USER\\Downloads\\data_analysis(2)\\data_analysis\\data\\grid_search_top.csv",
-      "sha256": "e4f2e763d043b04db39083c41e216e2815b85e5271228451add237814d70a4e5"
+      "path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\grid_search_top.csv",
+      "sha256": "13b09a4db45fc7ad30d815ed73c0042bfd9aff825a57ea50a70604ed4934e952"
     },
     "sharpe_locked_portfolio.csv": {
-      "path": "C:\\Users\\USER\\Downloads\\data_analysis(2)\\data_analysis\\data\\sharpe_locked_portfolio.csv",
-      "sha256": "55eae7a1c96910e3f806f1af0c804fd4352f286814ad690c115eefcb2151e13f"
+      "path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\sharpe_locked_portfolio.csv",
+      "sha256": "4b0cc3674ce5d1fc264842990abd516c221e24af7d68c2a3c44a60551a72df0e"
     }
   },
   "outputs": [

@@ -32,11 +32,11 @@ class HistoricalRiskTests(unittest.TestCase):
     def test_missing_observation_excluded_for_only_affected_stock(self):
         self.returns.iloc[0, 0] = np.nan
         summary = summarize_historical_var(self.returns, [0.95])
-        asml = summary.loc[summary["Stock"] == "ASML"].iloc[0]
+        asml = summary.loc[summary["Stock"] == "JNJ"].iloc[0]
         self.assertEqual(asml["Observations"], 4)
         self.assertEqual(asml["Dropped_Rows"], 1)
         self.assertAlmostEqual(asml["VaR"], 0.0425)
-        self.assertTrue((summary.loc[summary["Stock"] != "ASML", "Observations"] == 5).all())
+        self.assertTrue((summary.loc[summary["Stock"] != "JNJ", "Observations"] == 5).all())
 
     def test_readable_export_keeps_numeric_units_and_custom_confidence(self):
         for levels, columns in (
@@ -64,7 +64,7 @@ class HistoricalRiskTests(unittest.TestCase):
     def test_invalid_confidence_empty_and_invalid_returns(self):
         for confidence in (0, 1, -0.5, np.nan):
             with self.subTest(confidence=confidence), self.assertRaises(ValueError):
-                historical_var(self.returns["ASML"], confidence)
+                historical_var(self.returns["JNJ"], confidence)
         for values in ([np.nan], [np.inf], [-np.inf]):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 historical_var(pd.Series(values), 0.95)
@@ -90,17 +90,17 @@ class HistoricalRiskTests(unittest.TestCase):
 
     def test_loader_uses_decimal_columns_and_preserves_blanks(self):
         data = self.input_table()
-        data.loc[0, "ASML_Return"] = np.nan
+        data.loc[0, "JNJ_Return"] = np.nan
         loaded = self.write_and_load(data)
-        self.assertTrue(pd.isna(loaded["ASML"].iloc[0]))
-        self.assertAlmostEqual(loaded["META"].iloc[0], -0.10)
+        self.assertTrue(pd.isna(loaded["JNJ"].iloc[0]))
+        self.assertAlmostEqual(loaded["DUK"].iloc[0], -0.10)
         self.assertEqual(loaded.columns.tolist(), stocks)
 
     def test_loader_rejects_invalid_dates_columns_and_values(self):
         data = self.input_table()
         bad_tables = [data.drop(columns="KHC_Return"), data.iloc[::-1], data.iloc[:0]]
         for field, value in (("Date", "bad"), ("Date", "2026-11-03"),
-                             ("ASML_Return", "bad"), ("ASML_Return", np.inf)):
+                             ("JNJ_Return", "bad"), ("JNJ_Return", np.inf)):
             invalid = data.astype(object).copy()
             invalid.loc[0, field] = value
             bad_tables.append(invalid)
@@ -110,8 +110,8 @@ class HistoricalRiskTests(unittest.TestCase):
 
     def test_loader_accepts_log_returns_below_minus_one(self):
         data = self.input_table()
-        data.loc[0, "ASML_Return"] = -1.5
-        self.assertAlmostEqual(self.write_and_load(data)["ASML"].iloc[0], -1.5)
+        data.loc[0, "JNJ_Return"] = -1.5
+        self.assertAlmostEqual(self.write_and_load(data)["JNJ"].iloc[0], -1.5)
 
 
 if __name__ == "__main__":

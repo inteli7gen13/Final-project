@@ -1,3 +1,8 @@
-﻿Portfolio,Test_Start,Test_End,Test_Days,Valid_Days,Missing_Days,Equity_Complete,Total_Return_Pct,Annual_Return_Pct,Annual_Vol_Pct,Sharpe,Max_Drawdown_Pct,VaR_Method,VaR_Train_Observations,Train_VaR_95_Pct,Breaches_95,Breach_Rate_95_Pct,Expected_Breaches_95,Train_VaR_99_Pct,Breaches_99,Breach_Rate_99_Pct,Expected_Breaches_99
-Selected,2026-07-27,2026-11-10,76,76,0,True,6.9280,22.2109,13.1455,1.5375,-6.5987,historical,176,1.3349,4,5.2632,3.8000,1.6399,2,2.6316,0.7600
-Equal_6,2026-07-27,2026-11-10,76,76,0,True,2.5514,8.3538,13.8901,0.4574,-6.8375,historical,176,1.1655,8,10.5263,3.8000,1.6912,1,1.3158,0.7600
+﻿Portfolio,Holding,Test_Start,Test_End,Test_Days,Valid_Days,Missing_Days,Equity_Complete,Total_Return_Pct,Annual_Return_Pct,Annual_Vol_Pct,Sharpe,Daily_Sharpe,Max_Drawdown_Pct,VaR_Method,VaR_Train_Observations,Train_VaR_95_Pct,Breaches_95,Breach_Rate_95_Pct,Expected_Breaches_95,Train_VaR_99_Pct,Breaches_99,Breach_Rate_99_Pct,Expected_Breaches_99
+Sharpe_Rank1,buy_and_hold,2025-06-09,2026-12-07,377,377,0,True,33.6353,19.3809,14.7926,1.1750,0.0825,-8.2522,historical,878,1.4242,20,5.3050,18.8500,2.3685,2,0.5305,3.7700
+Equal_4_Rank1,buy_and_hold,2025-06-09,2026-12-07,377,377,0,True,42.8536,23.8397,14.1971,1.5383,0.1058,-8.0090,historical,878,1.2945,19,5.0398,18.8500,2.2003,2,0.5305,3.7700
+Sharpe_Rank2,buy_and_hold,2025-06-09,2026-12-07,377,377,0,True,26.5383,15.7333,15.5763,0.8817,0.0636,-9.4127,historical,878,1.3452,23,6.1008,18.8500,2.4636,2,0.5305,3.7700
+Equal_4_Rank2,buy_and_hold,2025-06-09,2026-12-07,377,377,0,True,24.6205,14.7125,14.3111,0.8883,0.0648,-9.3603,historical,878,1.3537,14,3.7135,18.8500,2.3193,2,0.5305,3.7700
+Sharpe_Rank3,buy_and_hold,2025-06-09,2026-12-07,377,377,0,True,23.4414,14.0770,15.3568,0.7864,0.0577,-13.7257,historical,878,1.3813,24,6.3660,18.8500,2.5621,3,0.7958,3.7700
+Equal_4_Rank3,buy_and_hold,2025-06-09,2026-12-07,377,377,0,True,33.9804,19.5533,14.5992,1.2023,0.0844,-9.9782,historical,878,1.3296,18,4.7745,18.8500,2.1929,2,0.5305,3.7700
+Equal_6,buy_and_hold,2025-06-09,2026-12-07,377,377,0,True,30.5321,17.8104,13.9707,1.1317,0.0803,-8.8744,historical,878,1.2511,19,5.0398,18.8500,2.2159,1,0.2653,3.7700

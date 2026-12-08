@@ -11,8 +11,9 @@ import numpy as np
 import pandas as pd
 
 
-stocks = ["ASML", "META", "KO", "CVX", "WMB", "KHC"]
+stocks = ["JNJ", "DUK", "KO", "WM", "WMT", "KHC"]
 groups = list(combinations(stocks, 4))
+WINDOW_YEARS = 5  # ช่วงข้อมูลย้อนหลัง (ปี) นับจาก session ล่าสุดที่ปิดแล้ว
 CODE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = CODE_DIR.parent
 DATA_DIR = PROJECT_DIR / "data"
@@ -142,8 +143,8 @@ def growth_from_log(log_returns, axis: int = 0):
     return np.exp(np.cumsum(np.asarray(log_returns, dtype=float), axis=axis))
 
 # กำหนดช่วงเวลาที่จะดึงข้อมูลมาใช้ ตามปฎิทัน USA
-def select_market_window(prices, calendar, closed_sessions):
-    """Keep one calendar year ending on the latest complete closed session.
+def select_market_window(prices, calendar, closed_sessions, years: int = WINDOW_YEARS):
+    """Keep `years` calendar years (default WINDOW_YEARS) ending on the latest complete closed session.
 
     Reindex before calculating returns so a wholly missing trading day cannot
     turn a multi-day return into a daily return. Include one preceding session.
@@ -158,9 +159,9 @@ def select_market_window(prices, calendar, closed_sessions):
             f"Stocks with no adjusted prices: {', '.join(unavailable) or 'none'}."
         )
     last_date = complete_dates[-1]
-    window_start = last_date - pd.DateOffset(years=1)
+    window_start = last_date - pd.DateOffset(years=years)
     if window_start <= closed_sessions[0]:
-        raise RuntimeError("Downloaded history is too short for one year plus a prior session.")
+        raise RuntimeError(f"Downloaded history is too short for {years} years plus a prior session.")
     window_sessions = calendar.sessions_in_range(window_start, last_date)
     prior_date = calendar.previous_session(window_sessions[0])
     selected = prices.loc[prior_date:last_date]
@@ -176,7 +177,7 @@ def download_adjusted_prices():
 
     now = pd.Timestamp.now(tz="UTC")
     today = now.tz_convert("America/New_York").normalize().tz_localize(None)
-    fetch_start = today - pd.DateOffset(years=1) - pd.Timedelta(days=14)
+    fetch_start = today - pd.DateOffset(years=WINDOW_YEARS) - pd.Timedelta(days=14)
     # These US listings share the NYSE/Nasdaq daily holiday schedule.
     calendar = xcals.get_calendar("XNYS", start=fetch_start, end=today)
     closed_sessions = calendar.schedule.index[calendar.schedule["close"] <= now]

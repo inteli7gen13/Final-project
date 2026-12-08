@@ -148,6 +148,36 @@ def final_test_many(test, locked, initial):
     return pd.concat(summaries, ignore_index=True), pd.concat(paths, ignore_index=True)
 
 
+def sharpe_gap_limit(sr_a, n_a, sr_b, n_b, z=2.0):
+    """z x standard error of the difference of two independent daily Sharpe ratios.
+
+    SE of one Sharpe ratio for iid returns (Lo 2002): sqrt((1 + SR^2 / 2) / n).
+    """
+    return z * np.sqrt((1 + .5 * sr_a**2) / n_a + (1 + .5 * sr_b**2) / n_b)
+
+
+def sharpe_stability(summary, locked, n_validation, z=2.0, max_gap=None):
+    """Check, after locking, that Final Test Sharpe stays close to Validation Sharpe.
+
+    This is a report-only rule: it never changes which portfolios were locked,
+    because using Final Test to choose would leak holdout data into selection.
+    The gap limit is a fixed number when max_gap is given, otherwise z x SE.
+    """
+    out = summary.copy()
+    for col in ("Validation_Sharpe", "Sharpe_Gap", "Sharpe_Gap_Limit"):
+        out[col] = np.nan
+    out["Sharpe_Stable"] = pd.Series(pd.NA, index=out.index, dtype="boolean")
+    val = {r["Validation_Rank"]: r["Validation_Sharpe"] for r in locked}
+    for i, row in out[out.Portfolio.eq("Selected")].iterrows():
+        sr_v, sr_t = val[row.Validation_Rank], row.Daily_Sharpe
+        if not (np.isfinite(sr_v) and np.isfinite(sr_t)):
+            continue
+        limit = max_gap if max_gap is not None else sharpe_gap_limit(sr_v, n_validation, sr_t, row.Days, z)
+        out.loc[i, ["Validation_Sharpe", "Sharpe_Gap", "Sharpe_Gap_Limit"]] = [sr_v, sr_t - sr_v, limit]
+        out.loc[i, "Sharpe_Stable"] = bool(abs(sr_t - sr_v) <= limit)
+    return out
+
+
 def final_test(test, selected, initial):
     group = selected["Group"].split("+")
     weights = np.array([selected[s] for s in group]) / 100
@@ -173,9 +203,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--returns", type=Path, default=DATA_DIR / "daily_returns.csv")
     p.add_argument("--initial", type=float, default=100000)
+    p.add_argument("--stability-z", type=float, default=2.0,
+                   help="Sharpe stability: allowed |Test - Validation| gap in standard errors")
+    p.add_argument("--max-sharpe-gap", type=float, default=None,
+                   help="fixed allowed |Test - Validation| daily Sharpe gap; overrides --stability-z")
     args = p.parse_args()
     if not np.isfinite(args.initial) or args.initial <= 0:
         p.error("initial must be positive and finite")
+    if not args.stability_z > 0 or (args.max_sharpe_gap is not None and not args.max_sharpe_gap >= 0):
+        p.error("stability-z must be positive and max-sharpe-gap nonnegative")
     raw = load_daily_returns(args.returns)
     # Apply one common-day mask to all six stocks before chronological splitting.
     missing = raw.isna().stack()
@@ -205,6 +241,10 @@ def main():
         "holding": "buy and hold; weights drift; restart allocation at each split",
         "final_test_evaluations": 0, "final_portfolios_requested": 3,
         "final_portfolios_evaluated": 0, "initial": args.initial,
+        "sharpe_stability_rule": (f"|Test - Validation daily Sharpe| <= {args.max_sharpe_gap}"
+            if args.max_sharpe_gap is not None else
+            f"|Test - Validation daily Sharpe| <= {args.stability_z:g} x SE (Lo 2002, iid)")
+            + "; checked after locking, does not affect selection",
         "status": "no validation survivor; Final Test not evaluated"}
     if locked:
         locked = [{k: v.item() if isinstance(v,np.generic) else v for k,v in row.items()}
@@ -212,6 +252,9 @@ def main():
         save(pd.DataFrame(locked), "sharpe_locked_portfolio.csv")
         # Persist the choice before looking at holdout returns.
         summary, daily = final_test_many(test, locked, args.initial)
+        # Report-only rule, applied after locking: never feeds back into selection.
+        summary = sharpe_stability(summary, locked, len(validation),
+                                   args.stability_z, args.max_sharpe_gap)
         save(summary, "sharpe_final_summary.csv")
         save(daily, "sharpe_final_daily.csv")
         os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_DIR / ".cache" / "matplotlib"))

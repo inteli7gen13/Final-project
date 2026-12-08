@@ -14,7 +14,7 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from data_loader import DATA_DIR, REPORT_DIR, stocks, groups, growth_from_log, portfolio_log_returns
+from data_loader import DATA_DIR, REPORT_DIR, WINDOW_YEARS, stocks, groups, growth_from_log, portfolio_log_returns
 from historical_risk import load_daily_returns, historical_var
 from parametric_var import parametric_var
 from var_methods import METHODS, var_by_method
@@ -272,7 +272,7 @@ def main() -> None:
                 "goals": [{"id": g, "label": GOALS[g][2]} for g in a.goals],
                 "max_weight": a.max_weights,
             },
-            "lookback": "1 ปี (ตามข้อมูลใน daily_returns.csv)",
+            "lookback": f"{WINDOW_YEARS} ปี (ตามข้อมูลใน daily_returns.csv)",
             "risk_free": a.rf, "min_weight": a.min_weight, "step": a.step,
             "return_type": "log",
             "notes": ["overview ใช้ข้อมูลทั้งช่วง (in-sample) ส่วน backtest เป็น out-of-sample",

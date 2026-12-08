@@ -11,7 +11,7 @@ VaR and CVaR are in log-return units; money lost = (1 - exp(-VaR)) x amount.
 # Monte Carlo VaR (ส่วน Simulation ของ Phase 2)
 # - สุ่ม log return รายวันของหุ้นทุกตัวพร้อมกัน แล้วรวมเป็นพอร์ตด้วย portfolio_log_returns() เท่านั้น
 # - ทบต้นข้ามวัน = ผลรวม log return; ตัวเลขที่เป็นเงิน = exp(...) - 1
-# - ค่าเริ่มต้นประมาณ mean/covariance จากข้อมูลทั้ง 252 วัน (in-sample)
+# - ค่าเริ่มต้นประมาณ mean/covariance จากข้อมูลทั้งหมดใน daily_returns.csv (in-sample)
 
 import argparse
 import hashlib

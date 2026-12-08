@@ -8,7 +8,7 @@ import pandas as pd
 from data_loader import stocks
 from sharpe_search import coarse_grid, fine_grid, hold, scores, select_portfolio, final_test
 from historical_risk import load_daily_returns
-from sharpe_search import lock_portfolios, final_test_many
+from sharpe_search import lock_portfolios, final_test_many, sharpe_stability
 
 
 class SharpeSearchTests(unittest.TestCase):
@@ -42,6 +42,25 @@ class SharpeSearchTests(unittest.TestCase):
             for _, path in pair.groupby('Portfolio'):
                 self.assertEqual(path.Date.tolist(), test.index.tolist())
         self.assertEqual(summary.Validation_Rank.tolist(), [1,1,2,2,3,3])
+
+    def test_sharpe_stability_is_report_only_and_uses_gap_limit(self):
+        locked = [{'Validation_Rank': 1, 'Validation_Sharpe': .20},
+                  {'Validation_Rank': 2, 'Validation_Sharpe': .10}]
+        summary = pd.DataFrame({'Validation_Rank': [1, 1, 2, 2],
+            'Portfolio': ['Selected', 'Equal_4'] * 2, 'Days': 76,
+            'Daily_Sharpe': [-.50, .0, .12, .0]})
+        before = [dict(r) for r in locked]
+        out = sharpe_stability(summary, locked, 50)
+        self.assertEqual(locked, before)
+        self.assertEqual(len(out), len(summary))
+        sel = out[out.Portfolio.eq('Selected')]
+        limit = 2 * np.sqrt((1 + .5 * .2**2) / 50 + (1 + .5 * .5**2) / 76)
+        self.assertAlmostEqual(sel.Sharpe_Gap_Limit.iloc[0], limit)
+        self.assertAlmostEqual(sel.Sharpe_Gap.iloc[0], -.70)
+        self.assertEqual(sel.Sharpe_Stable.tolist(), [False, True])
+        self.assertTrue(out[out.Portfolio.eq('Equal_4')].Sharpe_Stable.isna().all())
+        fixed = sharpe_stability(summary, locked, 50, max_gap=.01)
+        self.assertEqual(fixed[fixed.Portfolio.eq('Selected')].Sharpe_Stable.tolist(), [False, False])
 
     def test_excel_day_month_dates_are_not_swapped(self):
         table = pd.DataFrame({'Date':['10/11/2025','11/11/2025'],

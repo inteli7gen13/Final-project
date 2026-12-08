@@ -1,4 +1,4 @@
-"""Backtest a train-selected portfolio and rolling stock VaR on saved returns."""
+"""Backtest portfolios (locked by sharpe_search.py, or grid-selected on train) and rolling stock VaR."""
 
 import argparse
 import hashlib
@@ -56,21 +56,63 @@ def make_grid(step, min_weight, max_weight):
     return grid
 
 
-def portfolio_returns(returns, weights):
-    """Daily portfolio log return ln(1 + sum w_i (e^r_i - 1)) at constant target weights.
+HOLDINGS = ("rebalance", "buy_and_hold")
 
-    Constant target weights imply daily rebalancing; unused stocks may be missing.
-    A missing return of any used stock makes that day NaN (min_count).
-    """
+
+def _active_weights(weights):
     weights = np.asarray(weights, dtype=float)
     if weights.shape != (len(stocks),) or not np.isfinite(weights).all():
         raise ValueError("Need six finite portfolio weights.")
     if (weights < 0).any() or not np.isclose(weights.sum(), 1):
         raise ValueError("Portfolio weights must be nonnegative and sum to 1.")
     active = weights > 0
-    columns = np.asarray(stocks)[active].tolist()
-    simple = log_to_simple(returns[columns]).mul(weights[active]).sum(axis=1, min_count=len(columns))
+    return np.asarray(stocks)[active].tolist(), weights[active]
+
+
+def portfolio_returns(returns, weights):
+    """Daily portfolio log return ln(1 + sum w_i (e^r_i - 1)) at constant target weights.
+
+    Constant target weights imply daily rebalancing; unused stocks may be missing.
+    A missing return of any used stock makes that day NaN (min_count).
+    """
+    columns, active = _active_weights(weights)
+    simple = log_to_simple(returns[columns]).mul(active).sum(axis=1, min_count=len(columns))
     return simple_to_log(simple)
+
+
+def held_returns(returns, weights):
+    """Buy and hold from the first row: fixed shares, weights drift, no rebalancing.
+
+    Same formula as sharpe_search.hold: stock value = exp(cumsum(r)),
+    wealth = sum w_i x stock value, daily log return = ln(wealth_t / wealth_t-1).
+    A missing return of a used stock breaks the path from that day on.
+    """
+    columns, active = _active_weights(weights)
+    wealth = growth_from_log(returns[columns]).mul(active).sum(axis=1, min_count=len(columns))
+    return np.log(wealth / wealth.shift(1, fill_value=1.0))
+
+
+def load_locked_portfolios(path):
+    """Read sharpe_locked_portfolio.csv (weights in percent) without re-selecting anything.
+
+    Each locked portfolio is paired with an equal-weight benchmark of its own stocks,
+    as in the Final Test of sharpe_search.py; Equal_6 is added once at the end.
+    """
+    table = pd.read_csv(path, encoding="utf-8-sig")
+    missing = [column for column in stocks if column not in table.columns]
+    if missing or table.empty:
+        raise ValueError(f"{path} needs one row per portfolio and columns {', '.join(stocks)}.")
+    allocations = {}
+    for position, row in table.reset_index(drop=True).iterrows():
+        rank = int(row["Validation_Rank"]) if "Validation_Rank" in table.columns else position + 1
+        weights = row[stocks].to_numpy(dtype=float) / 100
+        _active_weights(weights)
+        held = weights > 0
+        allocations[f"Sharpe_Rank{rank}"] = weights
+        allocations[f"Equal_{held.sum()}_Rank{rank}"] = np.where(held, 1 / held.sum(), 0.0)
+    if len(allocations) != 2 * len(table):
+        raise ValueError(f"{path} has duplicate Validation_Rank values.")
+    return allocations
 
 
 def equity_and_drawdown(returns):
@@ -126,18 +168,25 @@ def rolling_stock_var(returns, test_start, lookback):
     return daily, pd.DataFrame(summary)
 
 
-def portfolio_backtest(train, test, allocations, rf, method):
-    """Fix weights and VaR using train only, then score each dated test return."""
+def portfolio_backtest(train, test, allocations, rf, method, holding="rebalance"):
+    """Fix weights and VaR using train only, then score each dated test return.
+
+    VaR history always uses train returns at the starting (target) weights, because
+    that is the portfolio held on the first test day, whatever the holding rule.
+    """
+    if holding not in HOLDINGS:
+        raise ValueError(f"holding must be one of {', '.join(HOLDINGS)}.")
     daily_frames, summaries = [], []
     for name, weights in allocations.items():
         history = portfolio_returns(train, weights).dropna()
         if len(history) < 2:
             raise ValueError(f"{name} needs at least two complete training returns.")
-        actual = portfolio_returns(test, weights)
+        actual = (held_returns if holding == "buy_and_hold" else portfolio_returns)(test, weights)
         equity, drawdown = equity_and_drawdown(actual)
         complete = bool(actual.notna().all())
         observed = actual.dropna()
-        vol = observed.std(ddof=1) * np.sqrt(252)
+        daily_vol = observed.std(ddof=1)
+        vol = daily_vol * np.sqrt(252)
         annual_return = observed.mean() * 252
         frame = pd.DataFrame({
             "Date": test.index, "Portfolio": name, "Return": actual.to_numpy(),
@@ -145,12 +194,15 @@ def portfolio_backtest(train, test, allocations, rf, method):
             "Drawdown_Pct": drawdown.to_numpy() * 100,
         })
         row = {
-            "Portfolio": name, "Test_Start": test.index[0], "Test_End": test.index[-1],
+            "Portfolio": name, "Holding": holding,
+            "Test_Start": test.index[0], "Test_End": test.index[-1],
             "Test_Days": len(test), "Valid_Days": len(observed),
             "Missing_Days": int(actual.isna().sum()), "Equity_Complete": complete,
             "Total_Return_Pct": np.expm1(actual.sum()) * 100 if complete else np.nan,
             "Annual_Return_Pct": annual_return * 100, "Annual_Vol_Pct": vol * 100,
             "Sharpe": (annual_return - rf) / vol if vol > 0 else np.nan,
+            # Same definition as sharpe_search.py: daily mean / std, rf = 0, not annualized.
+            "Daily_Sharpe": observed.mean() / daily_vol if daily_vol > 0 else np.nan,
             "Max_Drawdown_Pct": drawdown.min() * 100 if complete else np.nan,
             "VaR_Method": method, "VaR_Train_Observations": len(history),
         }
@@ -173,7 +225,14 @@ def portfolio_backtest(train, test, allocations, rf, method):
 
 def run_backtests(returns, train_ratio=0.7, lookback=126, step=0.1,
                   min_weight=0.1, max_weight=0.4, rf=0.02,
-                  goal="sharpe", var_method="historical", var_level=0.95):
+                  goal="sharpe", var_method="historical", var_level=0.95,
+                  locked=None, holding=None, expected_test_start=None):
+    """Backtest on the last (1 - train_ratio) of rows.
+
+    locked=None: select one portfolio by grid search on train (daily rebalance by default).
+    locked=dict: backtest portfolios already locked elsewhere (sharpe_search.py), with no
+    selection here; buy and hold by default to match its Final Test.
+    """
     train, test = split_returns(returns, train_ratio)
     if goal not in GOALS or var_method not in METHODS or not 0 < var_level < 1:
         raise ValueError("Invalid selection goal, VaR method, or confidence.")
@@ -181,22 +240,39 @@ def run_backtests(returns, train_ratio=0.7, lookback=126, step=0.1,
         raise ValueError("rf must be finite.")
     if not isinstance(lookback, int) or not 2 <= lookback <= len(train):
         raise ValueError("lookback must be an integer >= 2 and no longer than train.")
-    grid = make_grid(step, min_weight, max_weight)
-    complete_train = train.dropna(subset=stocks)
-    if len(complete_train) < 2:
-        raise ValueError("Grid search needs at least two complete training rows.")
-    results = search(complete_train, grid, rf, var_level, var_method)
-    column, ascending = GOALS[goal]
-    candidates = results[np.isfinite(results[column])]
-    if candidates.empty:
-        raise ValueError("No portfolio has a finite score for the selected goal.")
-    best = candidates.sort_values(column, ascending=ascending, kind="stable").iloc[0]
-    allocations = {
-        "Selected": best[stocks].to_numpy(dtype=float),
-        "Equal_6": np.full(len(stocks), 1 / len(stocks)),
-    }
+    if expected_test_start is not None and test.index[0] != pd.Timestamp(expected_test_start):
+        raise ValueError(
+            f"Test starts {test.index[0].date()}, but the locked portfolios' Final Test starts "
+            f"{pd.Timestamp(expected_test_start).date()}; the periods must match.")
+    if holding is None:
+        holding = "rebalance" if locked is None else "buy_and_hold"
+    if locked is None:
+        grid = make_grid(step, min_weight, max_weight)
+        complete_train = train.dropna(subset=stocks)
+        if len(complete_train) < 2:
+            raise ValueError("Grid search needs at least two complete training rows.")
+        results = search(complete_train, grid, rf, var_level, var_method)
+        column, ascending = GOALS[goal]
+        candidates = results[np.isfinite(results[column])]
+        if candidates.empty:
+            raise ValueError("No portfolio has a finite score for the selected goal.")
+        best = candidates.sort_values(column, ascending=ascending, kind="stable").iloc[0]
+        allocations = {"Selected": best[stocks].to_numpy(dtype=float)}
+        selection = {
+            "selection": "grid search on train",
+            "selection_goal": goal, "selection_var_level": var_level,
+            "weight_step": step, "min_weight": min_weight, "max_weight": max_weight,
+            "groups": len(groups), "candidates": len(results),
+            "grid_complete_train_rows": len(complete_train),
+            "selected_group": best["Group"], "selected_train_score": float(best[column]),
+        }
+    else:
+        allocations = {name: np.asarray(w, dtype=float) for name, w in locked.items()}
+        selection = {"selection": "locked before Final Test by sharpe_search.py; not re-selected"}
+    allocations["Equal_6"] = np.full(len(stocks), 1 / len(stocks))
     stock_daily, stock_summary = rolling_stock_var(returns, len(train), lookback)
-    portfolio_daily, portfolio_summary = portfolio_backtest(train, test, allocations, rf, var_method)
+    portfolio_daily, portfolio_summary = portfolio_backtest(
+        train, test, allocations, rf, var_method, holding)
     weights = pd.DataFrame({"Stock": stocks, **{
         f"{name}_Weight_Pct": values * 100 for name, values in allocations.items()
     }})
@@ -210,20 +286,20 @@ def run_backtests(returns, train_ratio=0.7, lookback=126, step=0.1,
         "data_start": str(returns.index[0].date()), "data_end": str(returns.index[-1].date()),
         "train_start": str(train.index[0].date()), "train_end": str(train.index[-1].date()),
         "test_start": str(test.index[0].date()), "test_end": str(test.index[-1].date()),
-        "train_rows": len(train), "test_rows": len(test),
-        "grid_complete_train_rows": len(complete_train), "missing_returns": len(missing),
+        "train_rows": len(train), "test_rows": len(test), "missing_returns": len(missing),
         "train_ratio": train_ratio, "stock_lookback_rows": lookback,
         "stock_var_methods": list(STOCK_METHODS), "confidence_levels": list(LEVELS),
-        "selection_goal": goal, "selection_var_level": var_level,
-        "portfolio_var_method": var_method, "portfolio_var_forecast": "fixed from train",
+        **selection,
+        "portfolio_var_method": var_method,
+        "portfolio_var_forecast": "fixed from train returns at the starting weights",
         "annual_risk_free_rate": rf, "annualization_days": 252,
-        "weight_step": step, "min_weight": min_weight, "max_weight": max_weight,
-        "groups": len(groups), "candidates": len(results),
-        "selected_group": best["Group"], "selected_train_score": float(best[column]),
-        "selected_weights": dict(zip(stocks, allocations["Selected"].tolist())),
-        "rebalancing": "daily to fixed target weights", "costs_and_slippage": "excluded",
+        "weights": {name: dict(zip(stocks, w.tolist())) for name, w in allocations.items()},
+        "holding": holding,
+        "rebalancing": ("daily to fixed target weights" if holding == "rebalance"
+                        else "none: buy and hold from the first test day, weights drift"),
+        "costs_and_slippage": "excluded",
         "notes": [
-            "Train/test split is on original dates; portfolio selection uses train only.",
+            "Train/test split is on original dates; portfolio weights use no test data.",
             "Stock VaR uses previous rows t-lookback through t-1; full lookback required.",
             "Missing realized returns are not scored; missing forecasts remain blank.",
             "No statistical pass/fail test; short test periods have few expected 99% exceptions.",
@@ -240,6 +316,149 @@ def run_backtests(returns, train_ratio=0.7, lookback=126, step=0.1,
     }, meta
 
 
+INK, INK_SOFT, GRID = "#191919", "#666666", "#e6e6e6"
+PORTFOLIO_COLOR, BENCH_COLOR, CONTEXT_COLOR = "#257de0", "#f47230", "#9c9c9c"
+
+
+def _panels(names):
+    """One panel per locked portfolio with its own Equal_N; otherwise one panel for all."""
+    ranked = [n for n in names if n.startswith("Sharpe_Rank")]
+    if ranked:
+        return [(n, [n] + [b for b in names if b.startswith("Equal_") and b.endswith("_Rank" + n.rsplit("_Rank", 1)[1])])
+                for n in ranked]
+    main = [n for n in names if n != "Equal_6"]
+    return [(main[0], main)]
+
+
+def _end_labels(ax, points, fmt, min_gap):
+    """Label each line end in text ink; nudge labels apart so they never overlap."""
+    placed = []
+    for y, text in sorted(points, key=lambda p: p[0]):
+        y_text = max(y, placed[-1] + min_gap) if placed else y
+        placed.append(y_text)
+        ax.annotate(fmt(text), xy=(1, y_text), xycoords=("axes fraction", "data"),
+                    xytext=(6, 0), textcoords="offset points", va="center",
+                    fontsize=9, color=INK)
+
+
+def plot_portfolio_backtest(plt, tables, meta, path):
+    """Small multiples: value (top) and drawdown (bottom) for each locked portfolio.
+
+    Each panel shows the portfolio (solid blue), its own equal-weight benchmark
+    (dashed orange) and Equal_6 as thin grey context, with final values labelled.
+    """
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import PercentFormatter
+    import matplotlib.dates as mdates
+
+    daily = tables["backtest_portfolio_daily.csv"]
+    summary = tables["backtest_portfolio_summary.csv"].set_index("Portfolio")
+    names = list(dict.fromkeys(daily["Portfolio"]))
+    panels = _panels(names)
+    start = pd.Timestamp(meta["train_end"])
+    series = {}
+    for name, frame in daily.groupby("Portfolio", sort=False):
+        dates = [start] + frame["Date"].tolist()
+        series[name] = (dates, [100.] + (frame["Value_Index"] * 100).tolist(),
+                        [0.] + frame["Drawdown_Pct"].tolist())
+
+    def style(name, members):
+        if name == "Equal_6":
+            return {"color": CONTEXT_COLOR, "linewidth": 1.0, "linestyle": "-", "zorder": 1}
+        if name.startswith("Equal_"):
+            return {"color": BENCH_COLOR, "linewidth": 1.6, "linestyle": (0, (4, 2)), "zorder": 2}
+        if len(members) > 2:  # grid mode fallback: several portfolios in one panel
+            return {"color": f"C{members.index(name)}", "linewidth": 2.0, "zorder": 3}
+        return {"color": PORTFOLIO_COLOR, "linewidth": 2.0, "linestyle": "-", "zorder": 3}
+
+    plt.rcParams.update({"axes.edgecolor": INK_SOFT, "axes.labelcolor": INK_SOFT,
+                         "xtick.color": INK_SOFT, "ytick.color": INK_SOFT, "text.color": INK})
+    fig, axes = plt.subplots(2, len(panels), figsize=(6.0 * len(panels) + 1.6, 7.6),
+                             sharex=True, sharey="row", squeeze=False,
+                             gridspec_kw={"height_ratios": [2.2, 1]})
+    for col, (main, members) in enumerate(panels):
+        top, bottom = axes[0, col], axes[1, col]
+        shown = members + (["Equal_6"] if "Equal_6" in series and "Equal_6" not in members else [])
+        ends = []
+        for name in shown:
+            dates, value, drawdown = series[name]
+            top.plot(dates, value, **style(name, members))
+            bottom.plot(dates, drawdown, **style(name, members))
+            total = summary.loc[name, "Total_Return_Pct"]
+            if name != "Equal_6" or len(members) == 1:
+                # Colored end dot carries identity; the label beside it stays in text ink.
+                top.plot(dates[-1], value[-1], "o", color=style(name, members)["color"], markersize=5,
+                         markeredgecolor="white", markeredgewidth=1.2, zorder=5)
+                short = "Locked" if name == main and len(members) <= 2 else name.split("_Rank")[0]
+                ends.append((value[-1], f"{short} {total:+.1f}%"))
+        _end_labels(top, ends, str, min_gap=2.6)
+
+        # Max drawdown of every line in the panel: a colored dot where it happens, and the
+        # values side by side in a small key (no point labels, so nothing can collide).
+        key = []
+        for order, name in enumerate(shown):
+            dates, _, drawdown = series[name]
+            low = int(np.argmin(drawdown))
+            color = style(name, members)["color"]
+            # The locked portfolio's dot sits on top when dots coincide.
+            bottom.plot(dates[low], drawdown[low], "o", color=color, markersize=5.5,
+                        markeredgecolor="white", markeredgewidth=1.2, zorder=8 - order)
+            short = "Locked" if name == main and len(members) <= 2 else name.split("_Rank")[0]
+            key.append(Line2D([], [], color=color, marker="o", linestyle="none", markersize=5.5,
+                              label=f"{short} {drawdown[low]:.1f}%"))
+        bottom.legend(handles=key, title="Max DD", loc="lower left", fontsize=8, title_fontsize=8,
+                      frameon=True, framealpha=0.9, edgecolor="none", handletextpad=0.3,
+                      borderpad=0.4, labelspacing=0.25, alignment="left", labelcolor=INK)
+
+        weights = meta["weights"][main]
+        label = ", ".join(f"{s} {w:.0%}" for s, w in weights.items() if w > 0)
+        row = summary.loc[main]
+        top.set_title(f"{main}\n{label}", fontsize=10.5, color=INK, loc="left")
+        top.text(0.02, 0.97,
+                 f"Sharpe {row['Sharpe']:.2f} | VaR 95% breaches {int(row['Breaches_95'])} "
+                 f"(expected {row['Expected_Breaches_95']:.1f})",
+                 transform=top.transAxes, va="top", fontsize=8.5, color=INK_SOFT)
+        for ax in (top, bottom):
+            ax.grid(color=GRID, linewidth=0.6)
+            ax.set_axisbelow(True)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+        top.axhline(100, color=INK_SOFT, linewidth=0.6)
+        bottom.axhline(0, color=INK_SOFT, linewidth=0.6)
+        bottom.yaxis.set_major_formatter(PercentFormatter(100, decimals=0))
+        bottom.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(1, 7)))
+        bottom.xaxis.set_minor_locator(mdates.MonthLocator(bymonth=(4, 10)))
+        bottom.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+        bottom.tick_params(axis="x", labelrotation=0, labelsize=8.5)
+    axes[0, 0].set_ylabel("Value (start = 100)")
+    axes[1, 0].set_ylabel("Drawdown")
+    low_limit = min(min(s[2]) for s in series.values())
+    axes[1, 0].set_ylim(low_limit * 1.35, 1)
+
+    benchmark = next((n for n in names if n.startswith("Equal_") and n != "Equal_6"), None)
+    handles = []
+    if len(panels[0][1]) <= 2:
+        handles.append(Line2D([], [], color=PORTFOLIO_COLOR, linewidth=2, label="Locked portfolio"))
+    if benchmark:
+        n = benchmark.split("_")[1]
+        handles.append(Line2D([], [], color=BENCH_COLOR, linewidth=1.6, linestyle=(0, (4, 2)),
+                              label=f"Equal_{n}: same {n} stocks, {100 / int(n):g}% each"))
+    if "Equal_6" in series:
+        handles.append(Line2D([], [], color=CONTEXT_COLOR, linewidth=1.0, label="Equal_6: all 6 stocks (context)"))
+    holding = "daily rebalance" if meta["holding"] == "rebalance" else "buy and hold"
+    fig.suptitle(f"Out-of-sample backtest: {meta['test_start']} to {meta['test_end']} "
+                 f"({meta['test_rows']} trading days) | {holding} | before costs",
+                 fontsize=12.5, color=INK, x=0.01, ha="left")
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.01, 0.955), ncol=len(handles),
+               frameon=False, fontsize=9.5)
+    fig.text(0.01, 0.005, "Labels at line ends = total return over the test period. "
+             "Dots in the drawdown panels mark each line's deepest fall (Max DD).", fontsize=8.5, color=INK_SOFT)
+    fig.tight_layout(rect=(0, 0.02, 0.95, 0.935), w_pad=4)
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+    plt.rcdefaults()
+
+
 def save_plots(tables, meta, out_dir):
     os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_DIR / ".cache" / "matplotlib"))
     import matplotlib
@@ -247,24 +466,7 @@ def save_plots(tables, meta, out_dir):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import PercentFormatter
 
-    daily = tables["backtest_portfolio_daily.csv"]
-    fig, axes = plt.subplots(2, 1, figsize=(12, 8), sharex=True)
-    for name, frame in daily.groupby("Portfolio", sort=False):
-        dates = [pd.Timestamp(meta["train_end"])] + frame["Date"].tolist()
-        axes[0].plot(dates, [100.] + (frame["Value_Index"] * 100).tolist(), label=name)
-        axes[1].plot(dates, [0.] + frame["Drawdown_Pct"].tolist(), label=name)
-    axes[0].set_ylabel("Portfolio value (start = 100)")
-    axes[1].set_ylabel("Drawdown")
-    axes[1].yaxis.set_major_formatter(PercentFormatter(100))
-    for ax in axes:
-        ax.grid(alpha=0.25)
-        ax.legend()
-    axes[1].axhline(0, color="grey", linewidth=0.8)
-    fig.suptitle("Out-of-sample portfolio backtest | daily rebalance | before costs")
-    fig.autofmt_xdate()
-    fig.tight_layout()
-    fig.savefig(out_dir / "backtest_portfolio.png", dpi=160)
-    plt.close(fig)
+    plot_portfolio_backtest(plt, tables, meta, out_dir / "backtest_portfolio.png")
 
     fig, axes = plt.subplots(3, 2, figsize=(14, 11), sharex=True)
     daily = tables["backtest_stock_daily.csv"]
@@ -303,15 +505,32 @@ def main(argv=None):
     parser.add_argument("--min-weight", type=float, default=0.1)
     parser.add_argument("--max-weight", type=float, default=0.4)
     parser.add_argument("--rf", type=float, default=0.02)
+    parser.add_argument("--portfolio-file", type=Path,
+                        help="Backtest portfolios locked by sharpe_search.py (e.g. "
+                             "data/sharpe_locked_portfolio.csv) instead of selecting one by grid search.")
+    parser.add_argument("--holding", choices=HOLDINGS,
+                        help="Default: buy_and_hold with --portfolio-file, otherwise rebalance.")
     args = parser.parse_args(argv)
     try:
         returns = load_daily_returns(args.returns)
+        locked = expected_start = None
+        if args.portfolio_file is not None:
+            locked = load_locked_portfolios(args.portfolio_file)
+            splits = args.portfolio_file.parent / "sharpe_splits.csv"
+            if splits.exists():
+                table = pd.read_csv(splits, encoding="utf-8-sig")
+                expected_start = table.loc[table["Split"] == "Final Test", "Start"].iloc[0]
         tables, meta = run_backtests(
             returns, args.train_ratio, args.lookback, args.step, args.min_weight,
             args.max_weight, args.rf, args.goal, args.var_method, args.var_level,
+            locked, args.holding, expected_start,
         )
         meta["input_path"] = str(args.returns.resolve())
         meta["input_sha256"] = hashlib.sha256(args.returns.read_bytes()).hexdigest()
+        if args.portfolio_file is not None:
+            meta["portfolio_file"] = str(args.portfolio_file.resolve())
+            meta["portfolio_file_sha256"] = hashlib.sha256(args.portfolio_file.read_bytes()).hexdigest()
+            meta["final_test_start_checked"] = expected_start is not None
         csv_dir = args.out_dir if args.out_dir is not None else DATA_DIR
         report_dir = args.out_dir if args.out_dir is not None else REPORT_DIR
         csv_dir.mkdir(parents=True, exist_ok=True)
@@ -328,8 +547,12 @@ def main(argv=None):
         parser.exit(1, f"Backtest failed: {error}\n")
     print(f"Train: {meta['train_start']} to {meta['train_end']} ({meta['train_rows']} days)")
     print(f"Test: {meta['test_start']} to {meta['test_end']} ({meta['test_rows']} days)")
-    print(f"Candidates: {meta['candidates']} | missing returns: {meta['missing_returns']}")
-    print("Selected:", ", ".join(f"{s} {w:.0%}" for s, w in meta["selected_weights"].items() if w))
+    if "candidates" in meta:
+        print(f"Candidates: {meta['candidates']}")
+    print(f"Missing returns: {meta['missing_returns']}")
+    print(f"Portfolios: {meta['selection']} | holding: {meta['holding']}")
+    for name, weights in meta["weights"].items():
+        print(f"  {name}:", ", ".join(f"{s} {w:.1%}" for s, w in weights.items() if w))
     print(tables["backtest_portfolio_summary.csv"].to_string(index=False, float_format=lambda v: f"{v:.4f}"))
     print(tables["backtest_stock_summary.csv"].to_string(index=False, float_format=lambda v: f"{v:.4f}"))
     print("Saved 6 CSV files to:", csv_dir.resolve())

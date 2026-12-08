@@ -34,18 +34,18 @@ class DailyReturnsTests(unittest.TestCase):
         result = calculate_daily_returns(self.prices)
         for stock in stocks:
             self.assertAlmostEqual(result[stock].iloc[1:].sum(), np.log(103 / 100), places=14)
-        growth = growth_from_log(result["ASML"].iloc[1:])
+        growth = growth_from_log(result["JNJ"].iloc[1:])
         np.testing.assert_allclose(growth, [1.02, 1.01, 1.03])
 
     def test_missing_price_invalidates_both_adjacent_returns(self):
-        self.prices.loc[self.prices.index[1], "ASML"] = np.nan
+        self.prices.loc[self.prices.index[1], "JNJ"] = np.nan
         result = calculate_daily_returns(self.prices)
-        self.assertTrue(result["ASML"].iloc[:3].isna().all())
-        self.assertAlmostEqual(result["ASML"].iloc[3], np.log(103 / 101))
-        self.assertAlmostEqual(result["META"].iloc[1], LN_102)
+        self.assertTrue(result["JNJ"].iloc[:3].isna().all())
+        self.assertAlmostEqual(result["JNJ"].iloc[3], np.log(103 / 101))
+        self.assertAlmostEqual(result["DUK"].iloc[1], LN_102)
         report = find_missing_prices(validate_prices(self.prices))
         self.assertEqual(report.to_dict("records"), [
-            {"Date": pd.Timestamp("2026-11-06"), "Stock": "ASML"},
+            {"Date": pd.Timestamp("2026-11-06"), "Stock": "JNJ"},
         ])
 
     def test_all_missing_day_is_preserved(self):
@@ -59,13 +59,13 @@ class DailyReturnsTests(unittest.TestCase):
         for values in ([np.nan, 102, 101, 103], [100, 102, 101, np.nan],
                        [100, np.nan, np.nan, 103], [np.nan] * 4):
             with self.subTest(values=values):
-                self.prices["ASML"] = values
+                self.prices["JNJ"] = values
                 result = calculate_daily_returns(self.prices)
                 for i in range(1, 4):
                     if pd.isna(values[i]) or pd.isna(values[i - 1]):
-                        self.assertTrue(pd.isna(result["ASML"].iloc[i]))
+                        self.assertTrue(pd.isna(result["JNJ"].iloc[i]))
                     else:
-                        self.assertAlmostEqual(result["ASML"].iloc[i], np.log(values[i] / values[i - 1]))
+                        self.assertAlmostEqual(result["JNJ"].iloc[i], np.log(values[i] / values[i - 1]))
 
     def test_missing_stock_rejected(self):
         with self.assertRaisesRegex(ValueError, "Missing stock columns: KHC"):
@@ -76,7 +76,7 @@ class DailyReturnsTests(unittest.TestCase):
             with self.subTest(value=value):
                 data = self.prices.astype(object)
                 data.iloc[1, 0] = value
-                with self.assertRaisesRegex(ValueError, "ASML on 2026-11-06"):
+                with self.assertRaisesRegex(ValueError, "JNJ on 2026-11-06"):
                     calculate_daily_returns(data)
 
     def test_invalid_dates_rejected(self):
@@ -95,7 +95,7 @@ class DailyReturnsTests(unittest.TestCase):
     def test_empty_and_duplicate_columns_rejected(self):
         with self.assertRaisesRegex(ValueError, "empty"):
             calculate_daily_returns(self.prices.iloc[:0])
-        data = pd.concat([self.prices, self.prices[["ASML"]]], axis=1)
+        data = pd.concat([self.prices, self.prices[["JNJ"]]], axis=1)
         with self.assertRaisesRegex(ValueError, "Duplicate price columns"):
             calculate_daily_returns(data)
 
@@ -109,22 +109,22 @@ class DailyReturnsTests(unittest.TestCase):
         for frame in (data, data.swaplevel(axis=1)):
             with self.subTest(columns=frame.columns):
                 result = calculate_daily_returns(frame)
-                self.assertAlmostEqual(result["ASML"].iloc[1], np.log(1.1))
+                self.assertAlmostEqual(result["JNJ"].iloc[1], np.log(1.1))
         close_only = pd.concat({"Close": self.prices}, axis=1)
-        self.assertAlmostEqual(calculate_daily_returns(close_only)["ASML"].iloc[1], LN_102)
+        self.assertAlmostEqual(calculate_daily_returns(close_only)["JNJ"].iloc[1], LN_102)
 
     def test_adjusted_missing_price_does_not_fall_back_to_close(self):
         adjusted = self.prices.copy()
         adjusted.iloc[1, 0] = np.nan
         data = pd.concat({"Close": self.prices, "Adj Close": adjusted}, axis=1)
-        self.assertTrue(calculate_daily_returns(data)["ASML"].iloc[1:3].isna().all())
+        self.assertTrue(calculate_daily_returns(data)["JNJ"].iloc[1:3].isna().all())
 
     def test_date_column_and_original_groups(self):
         data = self.prices.rename_axis("Date").reset_index()
         result = calculate_daily_returns(data)
-        self.assertAlmostEqual(result["ASML"].iloc[1], LN_102)
+        self.assertAlmostEqual(result["JNJ"].iloc[1], LN_102)
         self.assertEqual(len(groups), 15)
-        self.assertEqual(groups[0], ("ASML", "META", "KO", "CVX"))
+        self.assertEqual(groups[0], ("JNJ", "DUK", "KO", "WM"))
         self.assertTrue(all(len(group) == 4 for group in groups))
         pd.testing.assert_frame_equal(data, self.prices.rename_axis("Date").reset_index())
 
@@ -145,7 +145,7 @@ class DailyReturnsTests(unittest.TestCase):
         prices = pd.DataFrame(100.0, index=sessions, columns=stocks)
         prices.loc["2025-11-10"] = 102.0
         prices = prices.drop(pd.Timestamp("2026-01-05"))
-        selected, missing = select_market_window(prices, calendar, sessions)
+        selected, missing = select_market_window(prices, calendar, sessions, years=1)
         self.assertEqual(selected.index[0], pd.Timestamp("2025-11-07"))
         result = calculate_daily_returns(selected).iloc[1:]
         self.assertEqual(result.index[0], pd.Timestamp("2025-11-10"))
@@ -162,7 +162,7 @@ class DailyReturnsTests(unittest.TestCase):
         sessions = calendar.sessions_in_range("2025-10-20", "2026-11-10")
         prices = pd.DataFrame(100.0, index=sessions, columns=stocks)
         prices.loc["2026-11-10", "KHC"] = np.nan
-        selected, missing = select_market_window(prices, calendar, sessions)
+        selected, missing = select_market_window(prices, calendar, sessions, years=1)
         self.assertEqual(selected.index[-1], pd.Timestamp("2026-11-09"))
         self.assertEqual(missing.to_dict("records"), [
             {"Date": pd.Timestamp("2026-11-10"), "Stock": "KHC"},
