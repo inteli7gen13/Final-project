@@ -1,0 +1,7 @@
+numpy
+pandas
+matplotlib
+exchange_calendars
+scikit-learn
+hmmlearn
+scipy

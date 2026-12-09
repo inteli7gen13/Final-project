@@ -1,0 +1,5 @@
+﻿regime,regime_en,days,avg_pairwise_corr_6_stocks,min_pair_corr,max_pair_corr
+สงบ,Calm,226,0.3233,0.1723,0.5334
+ปกติ,Normal,518,0.2999,0.1231,0.4207
+ระวัง,Elevated,313,0.3883,0.1374,0.5828
+เครียด,Stress,197,0.5177,0.3661,0.6539

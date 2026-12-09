@@ -1,0 +1,22 @@
+﻿model,split,regime,regime_en,days,share_pct,mean_vix,spy_vol_annual_pct,spy_mean_return_annual_pct,spy_mean_return_daily_pct
+K-Means,train,สงบ,Calm,512,63.9201,15.8936,11.0425,20.5201,0.0814
+K-Means,train,ปกติ,Normal,136,16.9788,23.6579,13.5250,331.1785,1.3142
+K-Means,train,เครียด,Stress,153,19.1011,26.6422,14.9335,-316.2114,-1.2548
+K-Means,test,สงบ,Calm,347,76.6004,17.1431,10.4484,17.2307,0.0684
+K-Means,test,ปกติ,Normal,54,11.9205,22.5300,23.5813,335.4607,1.3312
+K-Means,test,เครียด,Stress,52,11.4790,27.1996,21.2268,-377.3526,-1.4974
+K-Means,all,สงบ,Calm,859,68.5008,16.3983,10.8008,19.1913,0.0762
+K-Means,all,ปกติ,Normal,190,15.1515,23.3373,16.9297,332.3956,1.3190
+K-Means,all,เครียด,Stress,205,16.3477,26.7836,16.7819,-331.7204,-1.3164
+HMM filtered,train,สงบ,Calm,201,25.0936,13.4208,9.3365,27.9559,0.1109
+HMM filtered,train,ปกติ,Normal,231,28.8390,16.9593,13.1704,19.1094,0.0758
+HMM filtered,train,ระวัง,Elevated,211,26.3421,21.1509,18.0560,-5.3292,-0.0211
+HMM filtered,train,เครียด,Stress,158,19.7253,27.5520,27.0417,-11.0298,-0.0438
+HMM filtered,test,สงบ,Calm,25,5.5188,14.7040,6.4899,-12.3950,-0.0492
+HMM filtered,test,ปกติ,Normal,287,63.3554,17.1662,11.9396,13.0296,0.0517
+HMM filtered,test,ระวัง,Elevated,102,22.5166,21.3886,18.1219,3.7365,0.0148
+HMM filtered,test,เครียด,Stress,39,8.6093,28.3003,42.5879,16.9446,0.0672
+HMM filtered,all,สงบ,Calm,226,18.0223,13.5628,9.0894,23.4923,0.0932
+HMM filtered,all,ปกติ,Normal,518,41.3078,17.0739,12.4925,15.7409,0.0625
+HMM filtered,all,ระวัง,Elevated,313,24.9601,21.2284,18.0504,-2.3749,-0.0094
+HMM filtered,all,เครียด,Stress,197,15.7097,27.7001,30.6249,-5.4917,-0.0218

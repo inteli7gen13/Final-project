@@ -1,0 +1,4 @@
+﻿n_states,best_seed,converged,log_likelihood,n_params,BIC,AIC,train_share_pct,min_share_pct,every_regime_ge_5pct,chosen,reason
+2,6,True,-2232.7393,21,4605.8817,4507.4786,สงบ 50.4 / เครียด 49.6,49.5630,True,False,
+3,1,True,-1904.6713,35,4043.3477,3879.3426,สงบ 29.7 / ปกติ 37.3 / เครียด 33.0,29.7129,True,False,
+4,8,True,-1635.9341,51,3612.8470,3373.8681,สงบ 26.2 / ปกติ 28.3 / ระวัง 26.5 / เครียด 19.0,18.9763,True,True,BIC ต่ำสุดที่ 4 state และทุก regime มีวัน >= 5%

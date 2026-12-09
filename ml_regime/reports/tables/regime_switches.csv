@@ -1,0 +1,5 @@
+﻿model,split,days,switches,avg_days_per_spell
+K-Means,train,801,185,4.31
+HMM filtered,train,801,27,28.61
+K-Means,test,453,86,5.21
+HMM filtered,test,453,28,15.62
