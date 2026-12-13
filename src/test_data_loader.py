@@ -201,6 +201,27 @@ class LogReturnHelperTests(unittest.TestCase):
         result = portfolio_log_returns(np.array([[np.nan, 0.01]]), [0.5, 0.5])
         self.assertTrue(np.isnan(result[0]))
 
+    def test_missing_unused_stock_is_ignored(self):
+        frame = pd.DataFrame(
+            [[np.nan, 0.01], [0.02, -0.01]],
+            index=pd.bdate_range("2026-01-05", periods=2),
+            columns=["A", "B"],
+        )
+        vector = portfolio_log_returns(frame, [0.0, 1.0])
+        np.testing.assert_allclose(vector, [0.01, -0.01], atol=1e-15)
+        weights = np.array([[0.0, 1.0], [1.0, 0.0], [0.5, 0.5]])
+        matrix = portfolio_log_returns(frame, weights)
+        self.assertAlmostEqual(matrix.iloc[0, 0], 0.01, places=15)
+        self.assertTrue(np.isnan(matrix.iloc[0, 1]))
+        self.assertTrue(np.isnan(matrix.iloc[0, 2]))
+        self.assertTrue(matrix.iloc[1].notna().all())
+
+    def test_invalid_weights_rejected(self):
+        logs = np.array([[0.01, 0.02]])
+        for bad in ([-0.2, 1.2], [0.5, 0.4], [np.nan, 1.0], [np.inf, 0.0]):
+            with self.subTest(weights=bad), self.assertRaises(ValueError):
+                portfolio_log_returns(logs, bad)
+
     def test_growth_from_log(self):
         logs = pd.Series(np.log([1.1, 0.8, 1.1]))
         np.testing.assert_allclose(growth_from_log(logs), [1.1, 0.88, 0.968])

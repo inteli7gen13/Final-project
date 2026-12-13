@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T17:57:07+07:00",
+  "generated_at": "2026-12-13T01:00:59+07:00",
   "methods": [
     "normal",
     "bootstrap"
@@ -106,22 +106,22 @@
   ],
   "inputs": {
     "daily_returns.csv": {
-      "path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\daily_returns.csv",
+      "path": "data/daily_returns.csv",
       "sha256": "ecbb0bb551f47b007e99f1a6bf457e8097351f62a16d0057bebc8bf3824947a9"
     },
     "grid_search_top.csv": {
-      "path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\grid_search_top.csv",
+      "path": "data/grid_search_top.csv",
       "sha256": "13b09a4db45fc7ad30d815ed73c0042bfd9aff825a57ea50a70604ed4934e952"
     },
     "sharpe_locked_portfolio.csv": {
-      "path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\sharpe_locked_portfolio.csv",
+      "path": "data/sharpe_locked_portfolio.csv",
       "sha256": "4b0cc3674ce5d1fc264842990abd516c221e24af7d68c2a3c44a60551a72df0e"
     }
   },
   "outputs": [
-    "data\\monte_carlo_var.csv",
-    "data\\monte_carlo_compare.csv",
-    "reports\\monte_carlo_paths.png",
-    "reports\\monte_carlo_distribution.png"
+    "data/monte_carlo_var.csv",
+    "data/monte_carlo_compare.csv",
+    "reports/monte_carlo_paths.png",
+    "reports/monte_carlo_distribution.png"
   ]
 }

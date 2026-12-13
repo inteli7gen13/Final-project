@@ -178,6 +178,7 @@ function std(x: ArrayLike<number>, m: number): number {
 
 /** quantile แบบ linear interpolation (เหมือน numpy default / Excel PERCENTILE.INC) */
 function quantile(values: ArrayLike<number>, p: number): number {
+  if (values.length === 0) return NaN;
   const a = Float64Array.from(values as ArrayLike<number>).sort();
   const pos = p * (a.length - 1);
   const lo = Math.floor(pos);
@@ -358,6 +359,7 @@ function correlationMatrix(cols: Float64Array[]): number[][] {
   return cols.map((a, i) =>
     cols.map((b, j) => {
       if (i === j) return 1;
+      if (!(sds[i] > 0) || !(sds[j] > 0)) return NaN;
       let s = 0;
       for (let t = 0; t < n; t++) s += (a[t] - means[i]) * (b[t] - means[j]);
       return s / (n - 1) / (sds[i] * sds[j]);
@@ -388,10 +390,28 @@ export function analyze(data: ReturnsData, input: Settings): AnalysisResult {
 
   // ---- ตรวจค่าที่ผู้ใช้กรอก ----
   if (!["historical", "parametric", "average", "max"].includes(s.varMethod)) throw new Error("วิธี VaR ไม่ถูกต้อง");
-  if (!(s.amount > 0)) throw new Error("เงินลงทุนต้องมากกว่า 0");
-  if (!(s.confidence >= 0.8 && s.confidence <= 0.999)) throw new Error("ระดับ VaR ต้องอยู่ระหว่าง 80% ถึง 99.9%");
-  if (!(s.step >= 0.01 && s.step <= 0.5)) throw new Error("ขั้นของน้ำหนักต้องอยู่ระหว่าง 1% ถึง 50%");
-  if (k < 2 || k > nStocks) throw new Error(`จำนวนหุ้นในพอร์ตต้องอยู่ระหว่าง 2 ถึง ${nStocks}`);
+  if (!Number.isFinite(s.amount) || s.amount <= 0) throw new Error("เงินลงทุนต้องเป็นจำนวนบวกที่มีค่าจำกัด");
+  if (!Number.isFinite(s.confidence) || !(s.confidence >= 0.8 && s.confidence <= 0.999))
+    throw new Error("ระดับ VaR ต้องอยู่ระหว่าง 80% ถึง 99.9%");
+  if (!Number.isFinite(s.step) || !(s.step >= 0.01 && s.step <= 0.5))
+    throw new Error("ขั้นของน้ำหนักต้องอยู่ระหว่าง 1% ถึง 50%");
+  if (Math.abs(1 / s.step - Math.round(1 / s.step)) > 1e-9)
+    throw new Error("ขั้นของน้ำหนัก (step) ต้องหาร 100% ลงตัว เช่น 1%, 2%, 5%, 10%");
+  if (!Number.isFinite(s.minWeight) || s.minWeight < 0 || s.minWeight > 1)
+    throw new Error("น้ำหนักต่ำสุดต่อหุ้นต้องอยู่ระหว่าง 0% ถึง 100%");
+  if (!Number.isFinite(s.maxWeight) || s.maxWeight <= 0 || s.maxWeight > 1 || s.maxWeight < s.minWeight)
+    throw new Error("น้ำหนักสูงสุดต่อหุ้นต้องมากกว่า 0 และไม่น้อยกว่าน้ำหนักต่ำสุด");
+  if (!Number.isFinite(s.trainRatio) || s.trainRatio <= 0 || s.trainRatio >= 1)
+    throw new Error("สัดส่วนข้อมูล train (trainRatio) ต้องอยู่ระหว่าง 0 ถึง 1");
+  if (!Number.isFinite(s.riskFree)) throw new Error("อัตราดอกเบี้ยปลอดความเสี่ยงต้องเป็นตัวเลขจำกัด");
+  if (!Number.isInteger(s.topN) || s.topN < 1)
+    throw new Error("จำนวนอันดับที่แสดง (topN) ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป");
+  if (!Number.isFinite(s.minSharpe) || !Number.isFinite(s.maxDrawdownLimit) || s.maxDrawdownLimit <= 0)
+    throw new Error("เกณฑ์ backtest (minSharpe / maxDrawdownLimit) ไม่ถูกต้อง");
+  if (!Number.isInteger(k) || k < 2 || k > nStocks)
+    throw new Error(`จำนวนหุ้นในพอร์ตต้องเป็นจำนวนเต็มระหว่าง 2 ถึง ${nStocks}`);
+  if (data.dates.length !== data.returns.length)
+    throw new Error("จำนวนวันที่และจำนวนแถวผลตอบแทนไม่ตรงกัน");
   const units = Math.round(1 / s.step);
   const minU = Math.max(0, Math.ceil(s.minWeight / s.step - 1e-9));
   const maxU = Math.floor(s.maxWeight / s.step + 1e-9);
@@ -431,6 +451,7 @@ export function analyze(data: ReturnsData, input: Settings): AnalysisResult {
   const cols = data.stocks.map((_, j) => Float64Array.from(keep, (t) => data.returns[t][j] as number));
   const split = Math.floor(n * s.trainRatio);
   const testN = n - split;
+  if (split < 2 || testN < 2) throw new Error("ช่วง train และ test ต้องมีข้อมูลอย่างน้อยอย่างละ 2 วัน");
   if (testN < 30) warnings.push("ช่วง test สั้นกว่า 30 วัน ผล backtest ไม่น่าเชื่อถือ");
   if (testN < 60) warnings.push("ช่วง test สั้น ผลผ่าน/ไม่ผ่านอาจแกว่งง่าย");
 
@@ -441,7 +462,11 @@ export function analyze(data: ReturnsData, input: Settings): AnalysisResult {
       const v = data.returns[t][j];
       if (v !== null && v !== undefined && Number.isFinite(v)) vals.push(v);
     }
-    return { stock, var95: -quantile(vals, 0.05), var99: -quantile(vals, 0.01) };
+    return {
+      stock,
+      var95: vals.length > 0 ? -quantile(vals, 0.05) : NaN,
+      var99: vals.length > 0 ? -quantile(vals, 0.01) : NaN,
+    };
   });
 
   // ---- grid search บนช่วง train ----

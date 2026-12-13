@@ -56,6 +56,7 @@ def metrics(port: pd.Series, rf: float, conf: float, method: str = "historical")
     """
     ann_ret = port.mean() * 252
     vol = port.std(ddof=1) * np.sqrt(252)
+    zero_vol = (port.max() - port.min()) <= 1e-14 if len(port) else True
     hist = historical_var(port, conf)[1]
     param = parametric_var(port, conf)[1]
     var = var_by_method(port, conf, method)[1]
@@ -63,7 +64,7 @@ def metrics(port: pd.Series, rf: float, conf: float, method: str = "historical")
     return {
         "annual_return": ann_ret,
         "annual_vol": vol,
-        "sharpe": (ann_ret - rf) / vol if vol > 0 else None,
+        "sharpe": (ann_ret - rf) / vol if (not zero_vol and vol > 0) else None,
         "var": var,
         "historical_var": hist,
         "parametric_var": param,
@@ -106,7 +107,10 @@ def search(train: pd.DataFrame, W: np.ndarray, rf: float, conf: float, method: s
         frame = pd.DataFrame(full, columns=stocks)
         frame["Group"] = "+".join(group)
         frame["Return"], frame["Vol"] = mean, vol
-        frame["Sharpe"] = (mean - rf) / vol
+        zero_vol = np.ptp(P, axis=0) <= 1e-14
+        frame["Sharpe"] = np.divide(
+            mean - rf, vol, out=np.full_like(mean, np.nan, dtype=float), where=~zero_vol & (vol > 0)
+        )
         frame["VaR"], frame["CVaR"] = var, cvar
         frames.append(frame)
     return pd.concat(frames, ignore_index=True)
@@ -249,7 +253,11 @@ def main() -> None:
             results = search(train, W, a.rf, conf, a.var_method)
             for goal in a.goals:
                 col, ascending, _ = GOALS[goal]
-                top = results.sort_values(col, ascending=ascending).head(a.top).reset_index(drop=True)
+                top = (
+                    results.sort_values(col, ascending=ascending, kind="stable", na_position="last")
+                    .head(a.top)
+                    .reset_index(drop=True)
+                )
                 key = f"{round(conf * 100)}_{goal}_{round(max_w * 100)}"
                 scenarios[key], backtest_dates = build_scenario(top, ctx, conf)
     if not scenarios:
@@ -259,7 +267,7 @@ def main() -> None:
     equal_index = [1.0] + growth_from_log(full_equal).tolist()
     base = returns.index[0] - pd.offsets.BDay(1)
     first_key = next(iter(scenarios))
-    default_key = f"95_sharpe_40" if "95_sharpe_40" in scenarios else first_key
+    default_key = "95_sharpe_40" if "95_sharpe_40" in scenarios else first_key
     data = {
         "meta": {
             "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -301,7 +309,8 @@ def main() -> None:
     print(f"VaR method: {a.var_method}")
     print(f"Default scenario {default_key}: "
           + ", ".join(f"{s} {w:.0%}" for s, w in d["overview"]["weights"].items()))
-    print(f"  Sharpe {d['overview']['sharpe']:.2f} | VaR {d['overview']['var']:.2%} | "
+    sharpe_text = f"{d['overview']['sharpe']:.2f}" if d["overview"]["sharpe"] is not None else "N/A"
+    print(f"  Sharpe {sharpe_text} | VaR {d['overview']['var']:.2%} | "
           f"backtest passed all: {d['backtest']['all_passed']}")
 
 

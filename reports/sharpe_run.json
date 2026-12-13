@@ -7,7 +7,7 @@
   "fine_candidates": 1090,
   "fine_validation_passed": 1057,
   "input_sha256": "ecbb0bb551f47b007e99f1a6bf457e8097351f62a16d0057bebc8bf3824947a9",
-  "input": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\daily_returns.csv",
+  "input": "data/daily_returns.csv",
   "common_days": 1255,
   "excluded_days": 0,
   "risk_free": 0,

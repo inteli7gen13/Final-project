@@ -95,9 +95,11 @@
     "Money lost at VaR = 1 - exp(-VaR) of the position.",
     "CSV rows define sessions; entirely absent sessions cannot be inferred by this script."
   ],
-  "input_path": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\daily_returns.csv",
+  "input_path": "data/daily_returns.csv",
   "input_sha256": "ecbb0bb551f47b007e99f1a6bf457e8097351f62a16d0057bebc8bf3824947a9",
-  "portfolio_file": "C:\\Users\\USER\\OneDrive\\Eng\\GitHub\\Final-project\\data\\sharpe_locked_portfolio.csv",
+  "portfolio_file": "data/sharpe_locked_portfolio.csv",
   "portfolio_file_sha256": "4b0cc3674ce5d1fc264842990abd516c221e24af7d68c2a3c44a60551a72df0e",
-  "final_test_start_checked": true
+  "final_test_start_checked": true,
+  "spy_benchmark_file": "feature/ราคาย้อนหลัง กองทุนอีทีเอฟ SPY.csv",
+  "spy_benchmark_sha256": "ff9f856d83653bb328618683f048d7baf55089a8022c326a6c43def4ebb06547"
 }

@@ -17,7 +17,8 @@
 9. [Grid Search แบบ Train / Validation / Final Test](#9-grid-search-แบบ-train--validation--final-test)
 10. [Monte Carlo VaR](#10-monte-carlo-var)
 11. [Dashboard](#11-dashboard)
-12. [ผลรันล่าสุด](#12-ผลรันล่าสุด)
+12. [ML Regime Detection (Phase 2)](#12-ml-regime-detection-phase-2)
+13. [ผลรันล่าสุด](#13-ผลรันล่าสุด)
 
 ## 1. ภาพรวม
 
@@ -33,15 +34,17 @@
 | 6 | `backtest.py` | backtest VaR ของ 3 พอร์ตที่ล็อกไว้บนช่วง Final Test เดียวกัน และ backtest VaR รายหุ้น | `data/backtest_*.csv`, `reports/backtest_*.png`, `reports/backtest_run.json` |
 | 7 | `monte_carlo.py` | Monte Carlo VaR/CVaR หลายวัน (normal และ bootstrap) ของพอร์ตที่เลือก | `data/monte_carlo_*.csv`, `reports/monte_carlo_*.png`, `reports/monte_carlo_run.json` |
 | 8 | `export_dashboard_data.py`, `export_returns_json.py` | ส่งออกข้อมูลให้ Dashboard (`portfolioEngine.ts`) | `reports/dashboard_data.json`, `reports/returns_data.json`, `src/returnsData.ts` |
+| 9 | `ml_regime/code/*.py` | Phase 2: แบ่งสภาวะตลาด (HMM / K-Means) จาก SPY + VIX และวิเคราะห์ VaR ตาม regime | `ml_regime/data/*.csv`, `ml_regime/reports/` |
 
 ## 2. โครงสร้างโฟลเดอร์และไฟล์
 
 ```text
 Final-project/
-├── src/                  โค้ด Python, TypeScript และ test_*.py
-├── data/                 ไฟล์ CSV ทั้งข้อมูลเข้าและผลลัพธ์
-├── reports/              กราฟ PNG และรายงาน JSON
-├── feature/              ข้อมูลและ feature สำหรับงาน ML (แยกจากขั้นตอนหลัก)
+├── src/                  โค้ด Python หลัก, TypeScript (Dashboard engine) และ test_*.py
+├── data/                 ไฟล์ CSV ทั้งข้อมูลเข้าและผลลัพธ์ของ Phase 1
+├── reports/              กราฟ PNG และรายงาน JSON ของ Phase 1
+├── feature/              ไฟล์ราคา Investing.com และสคริปต์สร้าง 35 features (features_v2.py)
+├── ml_regime/            Phase 2: ML Regime Detection (Gaussian HMM, K-Means, Kupiec backtest)
 ├── README.md
 └── requirements.txt
 ```
@@ -66,9 +69,11 @@ Final-project/
 - `src/monte_carlo.py` Monte Carlo VaR/CVaR
 - `src/export_dashboard_data.py` สร้าง `reports/dashboard_data.json`
 - `src/export_returns_json.py` สร้าง `reports/returns_data.json` และเขียนทับ `src/returnsData.ts`
-- `src/portfolioEngine.ts`, `src/returnsData.ts` โค้ดและข้อมูลสำหรับ Dashboard
-- `src/test_*.py` ชุดทดสอบของแต่ละสคริปต์ (136 ข้อ)
-- `requirements.txt` เวอร์ชันไลบรารีสำหรับติดตั้ง environment
+- `src/portfolioEngine.ts`, `src/returnsData.ts` โค้ดและข้อมูลสำหรับ Dashboard (เอนจินคำนวณฝั่งเบราว์เซอร์แบบ zero-dependency TypeScript)
+- `src/test_*.py` ชุดทดสอบของแต่ละสคริปต์ (143 ข้อ)
+- `feature/features_v2.py` สร้าง `feature/ml_features_6stocks.csv` (35 features + 3 targets; เตรียมไว้สำหรับงาน predictive ML ต่อไป)
+- `ml_regime/` งาน Phase 2 แบ่งสภาวะตลาดด้วย Gaussian HMM และวิเคราะห์ VaR ตาม regime (อ่านรายละเอียดใน `ml_regime/README.md` และ `ml_regime/ML_EXPLANATION.md`)
+- `requirements.txt` และ `ml_regime/requirements.txt` เวอร์ชันไลบรารีสำหรับติดตั้ง environment
 
 ## 3. ติดตั้งและรัน
 
@@ -76,11 +81,13 @@ Final-project/
 
 ### ติดตั้ง environment
 
-ไลบรารีที่ใช้คือ pandas, numpy, yfinance, matplotlib และ exchange_calendars
+รองรับ **Python 3.11 ขึ้นไป** (ทดสอบบน Python 3.13) ไลบรารีหลักคือ pandas, numpy, yfinance, matplotlib และ exchange_calendars (ส่วน Phase 2 `ml_regime/` ใช้ scikit-learn, hmmlearn และ scipy เพิ่มเติม)
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# หากต้องการรันส่วน Phase 2 (ml_regime/) ด้วย:
+.\.venv\Scripts\python.exe -m pip install -r ml_regime/requirements.txt
 ```
 
 ### ดึงราคาใหม่
@@ -114,7 +121,18 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s src -v
 ```
 
-ผลล่าสุด (2026-12-08): ผ่านทั้ง 131 ข้อ
+ผลล่าสุด: ผ่านครบทั้ง 143 ข้อ
+
+### รัน Phase 2: ML Regime Detection (`ml_regime/`)
+
+รันจากโฟลเดอร์ `ml_regime` หลังติดตั้ง `ml_regime/requirements.txt` แล้ว:
+
+```powershell
+cd ml_regime
+..\.venv\Scripts\python.exe code\data_check.py
+..\.venv\Scripts\python.exe code\regime_detection.py
+..\.venv\Scripts\python.exe code\regime_portfolio_analysis.py
+```
 
 ## 4. ข้อมูลราคาและผลตอบแทนรายวัน
 
@@ -283,13 +301,13 @@ Drawdown วัดจากจุดสูงสุดก่อนหน้า �
 
 | ไฟล์ | เนื้อหา |
 | --- | --- |
-| `backtest_portfolio_summary.csv` | 7 แถว: พอร์ตที่ล็อก 3 ตัว, Equal_4 ของแต่ละตัว และ Equal_6: ผลตอบแทน ความเสี่ยง Drawdown และ breach |
+| `backtest_portfolio_summary.csv` | 8 แถว: พอร์ตที่ล็อก 3 ตัว, Equal_4 ของแต่ละตัว, Equal_6 และ SPY benchmark: ผลตอบแทน ความเสี่ยง Drawdown และ breach |
 | `backtest_stock_summary.csv` | 24 แถว: หุ้น 6 ตัว × 2 วิธี VaR × 2 ระดับความเชื่อมั่น |
 | `backtest_portfolio_daily.csv` | ผลตอบแทน มูลค่าสะสม Drawdown และ breach รายวัน |
 | `backtest_stock_daily.csv` | ผลตอบแทนจริง VaR และ breach รายหุ้นทุกวัน |
 | `backtest_weights.csv` | น้ำหนักของพอร์ตที่เลือกและพอร์ตเทียบ |
 | `backtest_missing_returns.csv` | รายการข้อมูลหาย; ถ้าไม่พบจะมีเฉพาะหัวตาราง |
-| `backtest_portfolio.png`, `backtest_stock_var.png` | กราฟมูลค่าพอร์ต/Drawdown และ VaR รายหุ้นพร้อมจุด breach |
+| `backtest_portfolio.png`, `backtest_stock_var.png` | กราฟมูลค่าพอร์ต/Drawdown (เทียบ Equal_4, Equal_6 และ SPY) และ VaR รายหุ้นพร้อมจุด breach |
 | `backtest_run.json` | ช่วงวันที่ พารามิเตอร์ น้ำหนัก และ SHA-256 ของไฟล์ข้อมูลเข้า |
 
 ## 9. Grid Search แบบ Train / Validation / Final Test
@@ -375,7 +393,16 @@ SE = sqrt((1 + SR_val²/2) / n_val + (1 + SR_test²/2) / n_test)        (Lo 2002
 - เกณฑ์ผ่าน backtest: Sharpe > 0.8, Max Drawdown < 15%, จำนวนวันขาดทุนเกิน VaR ไม่เกิน
   `ceil(expected + 2 × sqrt(n p (1-p)))` และผลตอบแทนไม่แพ้ Equal_6
 
-## 12. ผลรันล่าสุด
+## 12. ML Regime Detection (Phase 2)
+
+โฟลเดอร์ `ml_regime/` แยกการวิเคราะห์สภาวะตลาด (Market Regime) ออกจาก Phase 1 โดยอ่านข้อมูลจาก `data/daily_returns.csv`, `data/sharpe_locked_portfolio.csv` และไฟล์ SPY/VIX ใน `feature/` แบบ read-only:
+
+- ใช้ **Gaussian HMM** (เลือกจำนวน state ด้วย BIC จาก 2–4 state → ได้ 4 regime: สงบ, ปกติ, ระวัง, เครียด) เทียบกับ **K-Means**
+- ช่วง test ใช้ **filtered probability** จาก Forward Algorithm ที่เขียนเอง เพื่อไม่ให้เกิด look-ahead bias
+- ประเมินพฤติกรรมหุ้นรายตัว (Beta, Volatility, Pairwise Correlation) และทดสอบ Regime-conditional VaR ด้วย Kupiec POF test
+- เอกสารฉบับเต็มอยู่ที่ [`ml_regime/README.md`](ml_regime/README.md) และคำอธิบายเชิงลึกสำหรับนำเสนออยู่ที่ [`ml_regime/ML_EXPLANATION.md`](ml_regime/ML_EXPLANATION.md)
+
+## 13. ผลรันล่าสุด
 
 ข้อมูล 2021-12-07 ถึง 2026-12-07 (1,255 วัน) รันวันที่ 2026-12-08
 
@@ -413,6 +440,7 @@ VaR คำนวณจาก 878 วันก่อน test (Train + Validation)
 | Sharpe_Rank3 | 23.44% | 15.36% | 0.79 | -13.73% | 1.38% | 24 | 3 |
 | Equal_4_Rank3 | 33.98% | 14.60% | 1.20 | -9.98% | 1.33% | 18 | 2 |
 | Equal_6 | 30.53% | 13.97% | 1.13 | -8.87% | 1.25% | 19 | 1 |
+| SPY (ถึง 2026-12-04, price return) | 21.52% | 13.87% | 0.80 | -11.46% | 1.79% | 8 | 2 |
 
 จำนวน breach ของ VaR 99% ทุกพอร์ตไม่เกินค่าที่คาด ส่วน VaR 95% ของ Rank2 และ Rank3 เกินค่าที่คาด (23 และ 24 จาก 18.85)
 แต่ยังไม่เกินเกณฑ์ `ceil(18.85 + 2 × sqrt(377 × 0.05 × 0.95)) = 28` ที่ใช้ใน Dashboard

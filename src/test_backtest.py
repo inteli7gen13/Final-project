@@ -255,6 +255,25 @@ class BacktestValidationAndExportTests(unittest.TestCase):
                 with Image.open(out_dir / filename) as image:
                     image.verify()
 
+    def test_spy_benchmark_included_in_summary_and_chart(self):
+        from PIL import Image
+        data = example_returns(40)
+        spy = pd.Series(0.001, index=data.index, name="SPY")
+        spy.iloc[-1] = np.nan  # trailing missing last day (like Investing.com SPY ending 1 day early)
+        tables, meta = run_backtests(data, lookback=5, locked=LockedPortfolioTests().locked(),
+                                     benchmarks={"SPY": spy})
+        summary = tables["backtest_portfolio_summary.csv"].set_index("Portfolio")
+        self.assertIn("SPY", summary.index)
+        self.assertEqual(summary.loc["SPY", "Valid_Days"], 11)
+        self.assertEqual(summary.loc["SPY", "Missing_Days"], 1)
+        self.assertAlmostEqual(summary.loc["SPY", "Total_Return_Pct"], np.expm1(0.011) * 100, places=8)
+        with tempfile.TemporaryDirectory() as folder:
+            out_dir = Path(folder)
+            from backtest import save_plots
+            save_plots(tables, meta, out_dir)
+            with Image.open(out_dir / "backtest_portfolio.png") as image:
+                image.verify()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,6 +19,15 @@ PROJECT_DIR = CODE_DIR.parent
 DATA_DIR = PROJECT_DIR / "data"
 REPORT_DIR = PROJECT_DIR / "reports"
 
+
+def portable_path(path: Path) -> str:
+    """Return a POSIX path relative to PROJECT_DIR when inside the repo, else the filename."""
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(PROJECT_DIR).as_posix()
+    except ValueError:
+        return resolved.name
+
 # เลือกข้อมูล
 def select_prices(data: pd.DataFrame) -> pd.DataFrame:
     """Accept wide closing prices or yfinance columns, preferring Adj Close.
@@ -120,15 +129,29 @@ def portfolio_log_returns(log_returns, weights):
 
     log_returns: days x stocks (DataFrame or array). weights: one vector of
     length stocks, or a matrix of weight sets (sets x stocks). Returns days for
-    a vector, days x sets for a matrix. A missing return of a used stock gives NaN.
+    a vector, days x sets for a matrix. A missing return of a used stock gives
+    NaN, while missing returns of unused (zero-weight) stocks are ignored.
     """
     w = np.asarray(weights, dtype=float)
     if w.ndim not in (1, 2):
         raise ValueError("weights must be a vector or a matrix of weight sets.")
+    if not np.isfinite(w).all() or (w < 0).any() or not np.allclose(w.sum(axis=-1), 1.0):
+        raise ValueError("weights must be finite, nonnegative, and sum to 1.")
     values = np.asarray(log_returns, dtype=float)
     if values.shape[-1] != w.shape[-1]:
         raise ValueError("Number of weights must match the number of return columns.")
-    result = simple_to_log(log_to_simple(values) @ w.T)
+    simple = log_to_simple(values)
+    # Prevent NaN * 0 from unused stocks from poisoning the portfolio return.
+    if w.ndim == 1:
+        active = w > 0
+        port_simple = simple[..., active] @ w[active]
+    else:
+        missing = np.isnan(simple)
+        safe_simple = np.where(missing, 0.0, simple)
+        port_simple = safe_simple @ w.T
+        used_missing = missing.astype(np.int8) @ (w > 0).astype(np.int8).T
+        port_simple = np.where(used_missing > 0, np.nan, port_simple)
+    result = simple_to_log(port_simple)
     if isinstance(log_returns, (pd.DataFrame, pd.Series)) and values.ndim == 2:
         if w.ndim == 1:
             return pd.Series(result, index=log_returns.index)

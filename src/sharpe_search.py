@@ -10,7 +10,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from data_loader import DATA_DIR, REPORT_DIR, PROJECT_DIR, groups, growth_from_log, stocks
+from data_loader import (
+    DATA_DIR, REPORT_DIR, PROJECT_DIR, groups, growth_from_log, portable_path, stocks,
+)
 from historical_risk import load_daily_returns
 
 
@@ -234,7 +236,7 @@ def main():
     save(coarse, "sharpe_train_validation.csv")
     save(fine, "sharpe_refined_validation.csv")
     meta = {**counts, "input_sha256": hashlib.sha256(args.returns.read_bytes()).hexdigest(),
-        "input": str(args.returns.resolve()), "common_days": len(common),
+        "input": portable_path(args.returns), "common_days": len(common),
         "excluded_days": len(raw)-len(common), "risk_free": 0,
         "return_type": "log return; portfolio daily = ln(wealth_t / wealth_t-1)",
         "sharpe": "daily mean / sample standard deviation of log returns; not annualized",

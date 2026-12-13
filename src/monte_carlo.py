@@ -23,7 +23,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from data_loader import DATA_DIR, PROJECT_DIR, REPORT_DIR, growth_from_log, portfolio_log_returns, stocks
+from data_loader import (
+    DATA_DIR, PROJECT_DIR, REPORT_DIR, growth_from_log, portable_path,
+    portfolio_log_returns, stocks,
+)
 from historical_risk import historical_var, load_daily_returns
 from parametric_var import parametric_var
 
@@ -342,9 +345,9 @@ def main() -> None:
                             "rebalance": "daily" if p["rebalance"] else "buy_and_hold",
                             "weights_pct": {s: round(float(w) * 100, 6) for s, w in zip(stocks, p["weights"])}}
                            for p in portfolios],
-            "inputs": {path.name: {"path": str(path.resolve()), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            "inputs": {path.name: {"path": portable_path(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
                        for path in (args.returns, args.grid_top, args.locked)},
-            "outputs": [str(x.relative_to(PROJECT_DIR)) for x in (var_path, compare_path, paths_png, dist_png)],
+            "outputs": [portable_path(x) for x in (var_path, compare_path, paths_png, dist_png)],
         }
         (REPORT_DIR / "monte_carlo_run.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
