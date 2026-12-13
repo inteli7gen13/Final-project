@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-08T13:53:21+07:00",
+  "returns": "C:\\Users\\natch\\risk-analysis_project\\phase2\\data\\daily_returns.csv",
+  "simulations": 10000,
+  "seed": 42,
+  "horizon_days": 21,
+  "confidence": 0.99,
+  "amount": 100000,
+  "scenarios": {
+    "2022_rate_hikes": [
+      "2022-01-03",
+      "2022-10-12",
+      "Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022"
+    ],
+    "2025_04_tariff_shock": [
+      "2025-04-03",
+      "2025-04-08",
+      "US tariffs announced after the close of 2 Apr 2025; sharp sell-off"
+    ]
+  },
+  "rate_shocks_pp": [
+    1.0,
+    2.0
+  ],
+  "inputs_found": {
+    "US10Y": true,
+    "VIX": true,
+    "SPY": true
+  },
+  "assumptions": [
+    "historical windows replay real daily returns on the portfolio's starting weights",
+    "selected portfolios keep their holding rule (buy and hold or daily rebalance); Equal_4 = same stocks 25% each",
+    "SPY from Investing.com close (no dividends) - context only",
+    "rate beta: OLS of daily stock log return on daily change of 10Y yield (pp); shock applied instantly and linearly",
+    "stressed normal: std x1.5 and all correlations 0.8 (diversification fails in a crisis)"
+  ],
+  "outputs": [
+    "data/stress_scenarios.csv",
+    "data/stress_monte_carlo.csv",
+    "data/stress_rate_betas.csv",
+    "data/stress_rate_shock.csv",
+    "reports/stress_test.png"
+  ]
+}
