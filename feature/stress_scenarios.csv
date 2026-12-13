@@ -1,0 +1,25 @@
+﻿Scenario,Portfolio,Group,Start,End,Days,Return_Pct,Max_Drawdown_Pct,PnL_Amount,Note,SPY_Return_Pct
+2022_rate_hikes,GridSearch_Top1,KO+DUK+WM+WMT,2022-01-03,2022-10-12,196,-7.1534,-18.4759,-7153.3581,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,GridSearch_Top1,KO+DUK+WM+WMT,2025-04-03,2025-04-08,4,-7.3958,-7.3958,-7395.7654,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,GridSearch_Top1,KO+DUK+WM+WMT,2022-04-21,2022-05-19,21,-13.6739,-14.7698,-13673.8696,worst rolling window of this portfolio,-12.4238
+2022_rate_hikes,Sharpe_Rank1,KO+JNJ+DUK+WM,2022-01-03,2022-10-12,196,-5.9663,-12.8854,-5966.2891,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,Sharpe_Rank1,KO+JNJ+DUK+WM,2025-04-03,2025-04-08,4,-5.1836,-7.1547,-5183.6074,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,Sharpe_Rank1,KO+JNJ+DUK+WM,2022-09-12,2022-10-10,21,-10.2135,-10.4433,-10213.5490,worst rolling window of this portfolio,-11.4560
+2022_rate_hikes,Sharpe_Rank2,KO+JNJ+WM+KHC,2022-01-03,2022-10-12,196,-4.6026,-12.7126,-4602.6277,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,Sharpe_Rank2,KO+JNJ+WM+KHC,2025-04-03,2025-04-08,4,-5.3946,-7.3196,-5394.6004,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,Sharpe_Rank2,KO+JNJ+WM+KHC,2022-09-12,2022-10-10,21,-8.9713,-9.3026,-8971.2973,worst rolling window of this portfolio,-11.4560
+2022_rate_hikes,Sharpe_Rank3,KO+DUK+WM+KHC,2022-01-03,2022-10-12,196,-5.7179,-15.3165,-5717.9343,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,Sharpe_Rank3,KO+DUK+WM+KHC,2025-04-03,2025-04-08,4,-5.9833,-7.8497,-5983.3190,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,Sharpe_Rank3,KO+DUK+WM+KHC,2022-09-09,2022-10-07,21,-11.5866,-12.2502,-11586.6421,worst rolling window of this portfolio,-9.3886
+2022_rate_hikes,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,2022-01-03,2022-10-12,196,-8.1027,-15.8371,-8102.7402,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,2025-04-03,2025-04-08,4,-6.0802,-6.9678,-6080.2366,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,2022-09-12,2022-10-10,21,-11.7662,-12.4031,-11766.1958,worst rolling window of this portfolio,-11.4560
+2022_rate_hikes,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,2022-01-03,2022-10-12,196,-7.4815,-14.3782,-7481.4539,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,2025-04-03,2025-04-08,4,-4.7325,-6.9363,-4732.4977,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,2022-09-12,2022-10-10,21,-11.1189,-11.4534,-11118.9201,worst rolling window of this portfolio,-11.4560
+2022_rate_hikes,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,2022-01-03,2022-10-12,196,-3.1996,-14.9896,-3199.6176,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,2025-04-03,2025-04-08,4,-5.8351,-7.8371,-5835.0553,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,2022-05-16,2022-06-14,21,-9.6205,-9.6857,-9620.4633,worst rolling window of this portfolio,-6.9327
+2022_rate_hikes,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,2022-01-03,2022-10-12,196,-6.3702,-17.1260,-6370.2055,Fed raised rates fast; 10Y yield ~1.6% -> ~4%; SPY bottom 12 Oct 2022,-24.9284
+2025_04_tariff_shock,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,2025-04-03,2025-04-08,4,-5.8945,-7.9334,-5894.5462,US tariffs announced after the close of 2 Apr 2025; sharp sell-off,-12.0527
+worst_21_days,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,2022-09-09,2022-10-07,21,-12.2533,-13.1399,-12253.2991,worst rolling window of this portfolio,-9.3886

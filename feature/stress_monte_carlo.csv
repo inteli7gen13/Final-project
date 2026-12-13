@@ -1,0 +1,41 @@
+﻿Stress_Input,Portfolio,Group,Horizon_Days,Confidence_Pct,VaR_Log_Pct,CVaR_Log_Pct,VaR_Loss_Amount,CVaR_Loss_Amount,Note
+baseline_normal,GridSearch_Top1,KO+DUK+WM+WMT,21,99.0000,8.6308,10.1346,8268.7930,9637.9302,"normal, all days"
+baseline_normal,Sharpe_Rank1,KO+JNJ+DUK+WM,21,99.0000,7.7818,9.0828,7486.6812,8682.5432,"normal, all days"
+baseline_normal,Sharpe_Rank2,KO+JNJ+WM+KHC,21,99.0000,7.8625,9.1333,7561.3801,8728.5939,"normal, all days"
+baseline_normal,Sharpe_Rank3,KO+DUK+WM+KHC,21,99.0000,8.5970,9.9530,8237.7983,9473.6958,"normal, all days"
+baseline_normal,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,21,99.0000,7.9813,9.1657,7671.1176,8758.1761,"normal, all days"
+baseline_normal,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,21,99.0000,7.6331,8.8448,7349.0814,8464.9360,"normal, all days"
+baseline_normal,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,21,99.0000,8.2420,9.5686,7911.5075,9125.0265,"normal, all days"
+baseline_normal,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,21,99.0000,8.6711,10.0230,8305.7711,9537.0277,"normal, all days"
+baseline_bootstrap,GridSearch_Top1,KO+DUK+WM+WMT,21,99.0000,9.1065,10.5675,8704.1240,10028.2651,"bootstrap, all days"
+baseline_bootstrap,Sharpe_Rank1,KO+JNJ+DUK+WM,21,99.0000,8.2103,9.5899,7882.2817,9144.4533,"bootstrap, all days"
+baseline_bootstrap,Sharpe_Rank2,KO+JNJ+WM+KHC,21,99.0000,8.2687,9.6723,7936.0370,9219.2458,"bootstrap, all days"
+baseline_bootstrap,Sharpe_Rank3,KO+DUK+WM+KHC,21,99.0000,8.7746,10.1561,8400.6202,9657.3496,"bootstrap, all days"
+baseline_bootstrap,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,21,99.0000,8.0300,9.5134,7716.0475,9074.9062,"bootstrap, all days"
+baseline_bootstrap,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,21,99.0000,8.1390,9.5064,7816.6158,9068.4918,"bootstrap, all days"
+baseline_bootstrap,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,21,99.0000,8.5714,10.0308,8214.3278,9544.1060,"bootstrap, all days"
+baseline_bootstrap,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,21,99.0000,9.0220,10.4348,8626.9601,9908.8068,"bootstrap, all days"
+bootstrap_2022,GridSearch_Top1,KO+DUK+WM+WMT,21,99.0000,12.3045,14.3343,11577.5716,13354.3355,bootstrap from 2022 days only (rate-hike year)
+bootstrap_2022,Sharpe_Rank1,KO+JNJ+DUK+WM,21,99.0000,10.7136,12.3764,10159.6259,11641.1884,bootstrap from 2022 days only (rate-hike year)
+bootstrap_2022,Sharpe_Rank2,KO+JNJ+WM+KHC,21,99.0000,10.7084,12.3441,10154.9363,11612.6313,bootstrap from 2022 days only (rate-hike year)
+bootstrap_2022,Sharpe_Rank3,KO+DUK+WM+KHC,21,99.0000,11.5160,13.3274,10877.6018,12477.4511,bootstrap from 2022 days only (rate-hike year)
+bootstrap_2022,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,21,99.0000,11.2213,12.9728,10614.5796,12166.5883,bootstrap from 2022 days only (rate-hike year)
+bootstrap_2022,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,21,99.0000,10.4000,11.9257,9877.5129,11242.0479,bootstrap from 2022 days only (rate-hike year)
+bootstrap_2022,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,21,99.0000,10.7155,12.3052,10161.4010,11578.2402,bootstrap from 2022 days only (rate-hike year)
+bootstrap_2022,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,21,99.0000,11.3698,13.0814,10747.2283,12261.9178,bootstrap from 2022 days only (rate-hike year)
+normal_vol1.5_corr0.8,GridSearch_Top1,KO+DUK+WM+WMT,21,99.0000,17.0552,19.4355,15680.0866,17663.4181,"normal, every std x1.5, every correlation = 0.8"
+normal_vol1.5_corr0.8,Sharpe_Rank1,KO+JNJ+DUK+WM,21,99.0000,15.2651,17.3775,14157.0958,15951.4099,"normal, every std x1.5, every correlation = 0.8"
+normal_vol1.5_corr0.8,Sharpe_Rank2,KO+JNJ+WM+KHC,21,99.0000,15.4399,17.6904,14307.0029,16213.9595,"normal, every std x1.5, every correlation = 0.8"
+normal_vol1.5_corr0.8,Sharpe_Rank3,KO+DUK+WM+KHC,21,99.0000,16.3424,18.6955,15076.8908,17051.8970,"normal, every std x1.5, every correlation = 0.8"
+normal_vol1.5_corr0.8,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,21,99.0000,16.0620,18.3049,14838.4236,16727.2869,"normal, every std x1.5, every correlation = 0.8"
+normal_vol1.5_corr0.8,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,21,99.0000,15.0154,17.1979,13942.4275,15800.2763,"normal, every std x1.5, every correlation = 0.8"
+normal_vol1.5_corr0.8,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,21,99.0000,16.4178,18.9505,15140.8705,17263.1655,"normal, every std x1.5, every correlation = 0.8"
+normal_vol1.5_corr0.8,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,21,99.0000,16.6719,19.1044,15356.2308,17390.3925,"normal, every std x1.5, every correlation = 0.8"
+bootstrap_vix25,GridSearch_Top1,KO+DUK+WM+WMT,21,99.0000,18.2631,20.6354,16692.4174,18645.5012,bootstrap from days with VIX >= 25 (202 days)
+bootstrap_vix25,Sharpe_Rank1,KO+JNJ+DUK+WM,21,99.0000,16.5432,18.5730,15247.2411,16950.2319,bootstrap from days with VIX >= 25 (202 days)
+bootstrap_vix25,Sharpe_Rank2,KO+JNJ+WM+KHC,21,99.0000,16.6371,18.9110,15326.7928,17230.4387,bootstrap from days with VIX >= 25 (202 days)
+bootstrap_vix25,Sharpe_Rank3,KO+DUK+WM+KHC,21,99.0000,18.1290,20.2834,16580.6300,18358.6319,bootstrap from days with VIX >= 25 (202 days)
+bootstrap_vix25,GridSearch_Top1_Equal4,KO+DUK+WM+WMT,21,99.0000,17.3384,19.3480,15918.5256,17591.3372,bootstrap from days with VIX >= 25 (202 days)
+bootstrap_vix25,Sharpe_Rank1_Equal4,KO+JNJ+DUK+WM,21,99.0000,15.6641,17.5663,14498.8874,16109.9235,bootstrap from days with VIX >= 25 (202 days)
+bootstrap_vix25,Sharpe_Rank2_Equal4,KO+JNJ+WM+KHC,21,99.0000,16.8200,19.5143,15481.5233,17728.2891,bootstrap from days with VIX >= 25 (202 days)
+bootstrap_vix25,Sharpe_Rank3_Equal4,KO+DUK+WM+KHC,21,99.0000,17.7898,20.0359,16297.1929,18156.3186,bootstrap from days with VIX >= 25 (202 days)
